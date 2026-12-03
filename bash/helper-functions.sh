@@ -1190,3 +1190,28 @@ to-lowercase() (
   # https://stackoverflow.com/questions/41166026/what-does-2-commas-after-variable-name-mean-in-bash
   echo "${@,,}"
 )
+
+update-npmrc() (
+  set -euo pipefail # Exit on errors and undefined variables.
+
+  if ! command -v npm &> /dev/null; then
+    return
+  fi
+
+  local npmrc_path="$HOME/.npmrc"
+  if [[ ! -s "$npmrc_path" ]]; then
+    touch "$npmrc_path"
+  fi
+
+  if ! grep --quiet "save-exact=true" "$npmrc_path"; then
+    # Silence the warning that says:
+    # npm warn Unknown env config "token". This will error in a future major version of npm. See
+    # `npm help npmrc` for supported config options.
+    npm config set save-exact=true 2> /dev/null
+  fi
+
+  sed --in-place "/registry.npmjs.org/d" "$npmrc_path"
+  if [[ -n "${NPM_CONFIG_TOKEN:-}" ]]; then
+    echo "//registry.npmjs.org/:_authToken=$NPM_CONFIG_TOKEN" >> "$npmrc_path"
+  fi
+)

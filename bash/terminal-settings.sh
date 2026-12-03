@@ -28,6 +28,7 @@ if [[ $- == *i* ]]; then
   fi
 
   if [[ -s "/etc/os-release" ]]; then
+    # shellcheck source=/dev/null
     source /etc/os-release
   fi
 

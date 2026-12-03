@@ -370,6 +370,7 @@ get-env() {
   decrypt "$HOME/.env" || return 1
   # shellcheck source=/dev/null
   source "$HOME/.env"
+  update-npmrc
   echo "Loaded new environment variables with: source $HOME/.env"
 }
 
