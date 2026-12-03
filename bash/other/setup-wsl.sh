@@ -203,6 +203,7 @@ declare -a packages=(
   "age"
   "bind9-dnsutils"
   "build-essential"
+  "earlyoom"
   "ffmpeg"
   "git-delta"
   "gvproxy" # Needed for "podman machine start" to work.
@@ -230,6 +231,19 @@ for package in "${packages[@]}"; do
     sudo apt-get install -qq --yes "$package"
   fi
 done
+
+# When WSL runs out of memory, the kernel does not kill anything. Instead, it swaps until the whole
+# VM freezes and Windows must be restarted. earlyoom kills the largest process first. "-s 100" makes
+# it act on low RAM alone, before swapping starts. Build tools run as "node", "rustc", and so on.
+# Claude Code processes are named after their version, such as "2.1.334-dd2480e".
+EARLYOOM_CONFIG_PATH="/etc/default/earlyoom"
+EARLYOOM_CONFIG='EARLYOOM_ARGS="-m 5 -s 100 -r 0 --prefer ^(node|clippy-driver|rustc|chrome)$ --avoid ^([0-9]+[.][0-9]+[.][0-9]+.*|postgres|systemd|init)$"'
+if [[ "$(cat "$EARLYOOM_CONFIG_PATH" 2> /dev/null)" != "$EARLYOOM_CONFIG" ]]; then
+  echo "Configuring earlyoom."
+  echo "$EARLYOOM_CONFIG" | sudo tee "$EARLYOOM_CONFIG_PATH" > /dev/null
+  sudo systemctl enable earlyoom
+  sudo systemctl restart earlyoom
+fi
 
 # Set up the company certificate.
 if [[ $PERSONAL == "false" ]]; then
