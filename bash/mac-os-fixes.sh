@@ -21,5 +21,7 @@ if is-mac-os; then
     return 1
   fi
 
-  alias sed="gsed"
+  sed() {
+    gsed "$@"
+  }
 fi
