@@ -2,6 +2,7 @@
 
 - This is an open source Git repository for my personal configs.
 - Run "lint.sh" after modifying any file.
+- Before finishing, review `git diff` and make sure that every comment still sits directly above the code that it describes.
 - Only write code with normal ASCII characters. Never use emojis in your code.
 - Never put pointless comments in your code. You should be writing easy to read code, making comments superfluous.
 - Do not commit to the repository unless explicitly asked to.
