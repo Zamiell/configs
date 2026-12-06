@@ -839,7 +839,6 @@ get-num-commits-on-branch() (
   git rev-list --count "$merge_base..$branch_name"
 )
 
-# Get the current username in an operating system agnostic way.
 # The main worktree is listed first, followed by the worktrees that are siblings of the main
 # worktree, followed by all other worktrees (e.g. ones created by tools in cache directories).
 get-sorted-worktrees() (
@@ -870,6 +869,7 @@ get-sorted-worktrees() (
   '
 )
 
+# Get the current username in an operating system agnostic way.
 get-username() (
   set -euo pipefail # Exit on errors and undefined variables.
 
