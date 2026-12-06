@@ -840,6 +840,36 @@ get-num-commits-on-branch() (
 )
 
 # Get the current username in an operating system agnostic way.
+# The main worktree is listed first, followed by the worktrees that are siblings of the main
+# worktree, followed by all other worktrees (e.g. ones created by tools in cache directories).
+get-sorted-worktrees() (
+  set -euo pipefail # Exit on errors and undefined variables.
+
+  git worktree list | awk '
+    function parent_directory(path) {
+      sub(/\/[^\/]*$/, "", path)
+      return path
+    }
+    NR == 1 {
+      main_parent_directory = parent_directory($1)
+      print
+      next
+    }
+    parent_directory($1) == main_parent_directory {
+      print
+      next
+    }
+    {
+      other_worktrees[++num_other_worktrees] = $0
+    }
+    END {
+      for (i = 1; i <= num_other_worktrees; i++) {
+        print other_worktrees[i]
+      }
+    }
+  '
+)
+
 get-username() (
   set -euo pipefail # Exit on errors and undefined variables.
 
@@ -897,7 +927,7 @@ get-worktree-path-from-number() (
   local worktree_path
   if [[ "$worktree_path_or_number" =~ ^[0-9]+$ ]]; then
     local worktree_number="$worktree_path_or_number"
-    worktree_path=$(git worktree list | sed --quiet "${worktree_number}p" | awk '{print $1}')
+    worktree_path=$(get-sorted-worktrees | sed --quiet "${worktree_number}p" | awk '{print $1}')
     if [[ -z "$worktree_path" ]]; then
       echo "Error: Worktree number $worktree_number does not exist." >&2
       return 1

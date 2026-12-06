@@ -1874,7 +1874,7 @@ gwl() (
   assert-in-git-repository
 
   local worktrees
-  worktrees=$(git worktree list)
+  worktrees=$(get-sorted-worktrees)
 
   local total_lines
   total_lines=$(echo "$worktrees" | wc -l | tr -d '[:space:]')
