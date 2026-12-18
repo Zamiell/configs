@@ -83,14 +83,3 @@ fi
 if ! command -v zoxide &> /dev/null; then
   prepend-path "$HOME/AppData/Local/Microsoft/WinGet/Packages/ajeetdsouza.zoxide_Microsoft.Winget.Source_8wekyb3d8bbwe"
 fi
-
-# Windows
-# On WSL, "appendWindowsPath" is disabled in "/etc/wsl.conf" because looking up a missing command
-# would scan every directory in the Windows PATH, which is slow. Thus, we add back only the Windows
-# directories that we need. (They go last so that they never shadow a Linux command.)
-if is-wsl; then
-  append-path "/mnt/c/WINDOWS/system32"
-  append-path "/mnt/c/WINDOWS"
-  append-path "/mnt/c/WINDOWS/System32/WindowsPowerShell/v1.0"
-  append-path "/mnt/c/Users/$USER/AppData/Local/Programs/Microsoft VS Code/bin"
-fi
