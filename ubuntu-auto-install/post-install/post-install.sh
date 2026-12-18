@@ -167,8 +167,16 @@ else
 fi
 
 # Install age, which is necessary to decrypt secrets. (The "encrypt" function from the Bash configs
-# can be used to encrypt secrets.)
-sudo apt-get install -qq --yes age
+# can be used to encrypt secrets.) The version in the Ubuntu repositories is too old to support
+# post-quantum keys.
+# https://github.com/FiloSottile/age
+LOCAL_BIN_PATH="$HOME/.local/bin"
+mkdir -p "$LOCAL_BIN_PATH"
+export PATH="$LOCAL_BIN_PATH:$PATH"
+if [[ ! -x "$LOCAL_BIN_PATH/age" ]]; then
+  LATEST_AGE_TAG=$(curl --silent --fail --show-error --location --output /dev/null --write-out "%{url_effective}" https://github.com/FiloSottile/age/releases/latest | sed 's|.*/||')
+  curl --silent --fail --show-error --location "https://github.com/FiloSottile/age/releases/download/${LATEST_AGE_TAG}/age-${LATEST_AGE_TAG}-linux-amd64.tar.gz" | tar -xzf - -C "$LOCAL_BIN_PATH" --strip-components=1 --wildcards "age/age*"
+fi
 
 # Decrypt the age identity.
 AGE_IDENTITY_PATH="$HOME/.age/key.txt"
