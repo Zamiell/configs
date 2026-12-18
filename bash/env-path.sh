@@ -8,10 +8,9 @@ if ! command -v bun &> /dev/null; then
 fi
 
 # Chrome
-if ! command -v chrome &> /dev/null; then
+# (The Git Bash check comes first because looking up a missing command is slow on WSL.)
+if is-git-bash && ! command -v chrome &> /dev/null; then
   prepend-path "/c/Program Files/Google/Chrome/Application"
-fi
-if ! command -v chrome &> /dev/null; then
   prepend-path "$HOME/AppData/Local/Google/Chrome/Application"
 fi
 
@@ -28,7 +27,8 @@ if ! command -v go &> /dev/null; then
 fi
 
 # Microsoft Edge
-if ! command -v msedge &> /dev/null; then
+# (The Git Bash check comes first because looking up a missing command is slow on WSL.)
+if is-git-bash && ! command -v msedge &> /dev/null; then
   prepend-path "/c/Program Files (x86)/Microsoft/Edge/Application"
 fi
 
@@ -82,4 +82,15 @@ fi
 # zoxide
 if ! command -v zoxide &> /dev/null; then
   prepend-path "$HOME/AppData/Local/Microsoft/WinGet/Packages/ajeetdsouza.zoxide_Microsoft.Winget.Source_8wekyb3d8bbwe"
+fi
+
+# Windows
+# On WSL, "appendWindowsPath" is disabled in "/etc/wsl.conf" because looking up a missing command
+# would scan every directory in the Windows PATH, which is slow. Thus, we add back only the Windows
+# directories that we need. (They go last so that they never shadow a Linux command.)
+if is-wsl; then
+  append-path "/mnt/c/WINDOWS/system32"
+  append-path "/mnt/c/WINDOWS"
+  append-path "/mnt/c/WINDOWS/System32/WindowsPowerShell/v1.0"
+  append-path "/mnt/c/Users/$USER/AppData/Local/Programs/Microsoft VS Code/bin"
 fi

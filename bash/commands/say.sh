@@ -1,6 +1,5 @@
-# Emulate the macOS "say" command on WSL. (We need to check if "say" already exists so that we do
-# not blow it away on macOS.)
-if ! command -v say &> /dev/null; then
+# Emulate the macOS "say" command on WSL. (We must not blow away the real command on macOS.)
+if ! is-mac-os; then
   say() (
     set -euo pipefail # Exit on errors and undefined variables.
 

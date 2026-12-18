@@ -1014,6 +1014,20 @@ is-wsl() {
 }
 
 # We do not use a subshell because the changes to PATH would be lost.
+append-path() {
+  if [[ -z "${1:-}" ]]; then
+    echo "Error: The directory path is required. Usage: ${FUNCNAME[0]} <path>" >&2
+    return 1
+  fi
+  local directory_path="$1"
+
+  # Check if the directory exists and is not already in the PATH.
+  if [[ -d "$directory_path" ]] && [[ ":$PATH:" != *":$directory_path:"* ]]; then
+    export PATH="$PATH:$directory_path"
+  fi
+}
+
+# We do not use a subshell because the changes to PATH would be lost.
 prepend-path() {
   if [[ -z "${1:-}" ]]; then
     echo "Error: The directory path is required. Usage: ${FUNCNAME[0]} <path>" >&2

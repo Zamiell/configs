@@ -245,6 +245,15 @@ if [[ "$(cat "$EARLYOOM_CONFIG_PATH" 2> /dev/null)" != "$EARLYOOM_CONFIG" ]]; th
   sudo systemctl restart earlyoom
 fi
 
+# By default, WSL appends the entire Windows PATH, which makes looking up a missing command slow,
+# since every Windows directory must be scanned. The Windows directories that we need are added back
+# in "env-path.sh". (This takes effect after running "wsl.exe --shutdown".)
+WSL_CONFIG_PATH="/etc/wsl.conf"
+if ! grep --quiet "^appendWindowsPath" "$WSL_CONFIG_PATH" 2> /dev/null; then
+  echo "Disabling the Windows PATH in WSL."
+  printf '\n[interop]\nappendWindowsPath=false\n' | sudo tee -a "$WSL_CONFIG_PATH" > /dev/null
+fi
+
 # Set up the company certificate.
 if [[ $PERSONAL == "false" ]]; then
   CERT_PATH="/usr/local/share/ca-certificates/company-root-certificate.crt"
