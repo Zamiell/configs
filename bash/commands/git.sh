@@ -1260,27 +1260,32 @@ gprp() (
     if [[ "$reviewers_disabled" == "false" ]]; then
       repository=$(jq -er '.repository.name | select(type == "string" and length > 0)' <<< "$response")
 
-      local comment_api_url="${azdo_api_url%%\?*}/threads?${azdo_api_url#*\?}"
-      local comment_payload
-      comment_payload=$(jq --null-input \
-        --arg content "minion approve this" \
-        '{comments: [{parentCommentId: 0, content: $content, commentType: 1}], status: 2}')
+      local has_approval
+      # Azure DevOps uses 5 for "approved with suggestions" and 10 for "approved".
+      has_approval=$(jq -r 'any(.reviewers[]; .vote == 5 or .vote == 10)' <<< "$response") || return 1
+      if [[ "$has_approval" == "false" ]]; then
+        local comment_api_url="${azdo_api_url%%\?*}/threads?${azdo_api_url#*\?}"
+        local comment_payload
+        comment_payload=$(jq --null-input \
+          --arg content "minion approve this" \
+          '{comments: [{parentCommentId: 0, content: $content, commentType: 1}], status: 2}')
 
-      curl \
-        --silent \
-        --fail \
-        --show-error \
-        --connect-timeout 10 \
-        --max-time 60 \
-        --request POST \
-        --output /dev/null \
-        --user ":$personal_access_token" \
-        --header "Content-Type: application/json" \
-        --data "$comment_payload" \
-        "$comment_api_url" || {
-        echo "Error: Failed to post approval comment on pull request: $pull_request_url" >&2
-        return 1
-      }
+        curl \
+          --silent \
+          --fail \
+          --show-error \
+          --connect-timeout 10 \
+          --max-time 60 \
+          --request POST \
+          --output /dev/null \
+          --user ":$personal_access_token" \
+          --header "Content-Type: application/json" \
+          --data "$comment_payload" \
+          "$comment_api_url" || {
+          echo "Error: Failed to post approval comment on pull request: $pull_request_url" >&2
+          return 1
+        }
+      fi
 
       # Capture the repository in case removal fails and Bash unwinds local variables before EXIT.
       local restore_command
