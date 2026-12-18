@@ -267,10 +267,13 @@ decrypt() (
 
   git -C "$secrets_path" pull --rebase --quiet
 
+  local identity_path
+  identity_path=$(get-age-identity-path "$secrets_path")
+
   local tmp_file
   tmp_file=$(mktemp)
   trap 'rm -f "$tmp_file"' EXIT
-  age --decrypt --identity "$secrets_path/key.txt.age" --output "$tmp_file" "$age_path"
+  age --decrypt --identity "$identity_path" --output "$tmp_file" "$age_path"
   if [[ -f "$file_path" ]] && cmp --silent "$file_path" "$tmp_file"; then
     echo "Error: The content of \"$age_path\" is already decrypted in \"$file_path\". Nothing to do." >&2
     exit 1
@@ -317,10 +320,13 @@ encrypt() (
   git -C "$secrets_path" pull --rebase --quiet
 
   if [[ -f "$age_path" ]]; then
+    local identity_path
+    identity_path=$(get-age-identity-path "$secrets_path")
+
     local tmp_file
     tmp_file=$(mktemp)
     trap 'rm -f "$tmp_file"' EXIT
-    age --decrypt --identity "$secrets_path/key.txt.age" --output "$tmp_file" "$age_path"
+    age --decrypt --identity "$identity_path" --output "$tmp_file" "$age_path"
     if cmp --silent "$file_path" "$tmp_file"; then
       echo "Error: The content of \"$file_path\" is already encrypted in \"$age_path\". Nothing to do." >&2
       exit 1

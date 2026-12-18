@@ -170,12 +170,19 @@ fi
 # can be used to encrypt secrets.)
 sudo apt-get install -qq --yes age
 
+# Decrypt the age identity.
+AGE_IDENTITY_PATH="$HOME/.age/key.txt"
+mkdir -p "$(dirname "$AGE_IDENTITY_PATH")"
+chmod 700 "$(dirname "$AGE_IDENTITY_PATH")"
+age --decrypt --output "$AGE_IDENTITY_PATH" "$SECRETS_PATH/key.txt.age"
+chmod 600 "$AGE_IDENTITY_PATH"
+
 # Set the ".env" file.
-age --decrypt --identity "$SECRETS_PATH/key.txt.age" --output "$HOME/.env" "$SECRETS_PATH/.env.age"
+age --decrypt --identity "$AGE_IDENTITY_PATH" --output "$HOME/.env" "$SECRETS_PATH/.env.age"
 chmod 600 "$HOME/.env"
 
 # Set up work SSH keys (2/2).
-age --decrypt --identity "$SECRETS_PATH/key.txt.age" --output "$HOME/.ssh/work/id_rsa" "$SECRETS_PATH/id_rsa.age"
+age --decrypt --identity "$AGE_IDENTITY_PATH" --output "$HOME/.ssh/work/id_rsa" "$SECRETS_PATH/id_rsa.age"
 chmod 600 "$HOME/.ssh/work/id_rsa"
 
 # -------------

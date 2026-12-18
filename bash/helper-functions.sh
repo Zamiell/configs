@@ -185,6 +185,28 @@ assert-main-branch() (
   fi
 )
 
+# Prints the path to the local copy of the age identity, creating it from the passphrase-protected
+# copy in the "secrets" repository if needed.
+get-age-identity-path() (
+  set -euo pipefail # Exit on errors and undefined variables.
+
+  local secrets_path="$1"
+  local identity_path="$HOME/.age/key.txt"
+
+  if [[ ! -s "$identity_path" ]]; then
+    mkdir -p "$(dirname "$identity_path")"
+    chmod 700 "$(dirname "$identity_path")"
+
+    local tmp_file
+    tmp_file=$(mktemp)
+    trap 'rm -f "$tmp_file"' EXIT
+    age --decrypt --output "$tmp_file" "$secrets_path/key.txt.age"
+    mv "$tmp_file" "$identity_path"
+  fi
+
+  echo "$identity_path"
+)
+
 get-azure-devops-active-pull-request-id-for-current-branch() (
   set -euo pipefail # Exit on errors and undefined variables.
 

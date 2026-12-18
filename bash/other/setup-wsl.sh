@@ -750,10 +750,19 @@ if [[ ! -x "$HOME/.local/bin/wslview" ]]; then
   cp "$REPOSITORIES_DIR/configs/bash/other/wslview" "$HOME/.local/bin/wslview"
 fi
 
+# Decrypt the age identity.
+if is-james && [[ ! -s "$HOME/.age/key.txt" ]]; then
+  echo "Decrypting: $HOME/.age/key.txt"
+  mkdir -p "$HOME/.age"
+  chmod 700 "$HOME/.age"
+  age --decrypt --output "$HOME/.age/key.txt" "$REPOSITORIES_DIR/secrets/key.txt.age"
+  chmod 600 "$HOME/.age/key.txt"
+fi
+
 # Decrypt environment variables.
 if is-james && [[ ! -s "$HOME/.env" ]]; then
   echo "Decrypting: $HOME/.env"
-  age --decrypt --identity "$REPOSITORIES_DIR/secrets/key.txt.age" --output "$HOME/.env" "$REPOSITORIES_DIR/secrets/.env.age"
+  age --decrypt --identity "$HOME/.age/key.txt" --output "$HOME/.env" "$REPOSITORIES_DIR/secrets/.env.age"
   chmod 600 "$HOME/.env"
 fi
 
