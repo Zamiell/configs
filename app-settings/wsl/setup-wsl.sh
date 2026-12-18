@@ -13,7 +13,7 @@
 # wsl --unregister Ubuntu
 
 # Once WSL is installed, run this script with:
-# curl --silent --fail --show-error --location https://raw.githubusercontent.com/Zamiell/configs/refs/heads/main/bash/other/setup-wsl.sh | bash
+# curl --silent --fail --show-error --location https://raw.githubusercontent.com/Zamiell/configs/refs/heads/main/app-settings/wsl/setup-wsl.sh | bash
 
 set -euo pipefail # Exit on errors and undefined variables.
 
