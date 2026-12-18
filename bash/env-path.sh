@@ -79,6 +79,12 @@ if ! command -v rustup &> /dev/null; then
   prepend-path "$HOME/.cargo/bin"
 fi
 
+# Visual Studio Code
+# (On WSL, the Windows PATH is disabled, so the Windows installation must be added back.)
+if ! command -v code &> /dev/null; then
+  prepend-path "/mnt/c/Users/$USER/AppData/Local/Programs/Microsoft VS Code/bin"
+fi
+
 # zoxide
 if ! command -v zoxide &> /dev/null; then
   prepend-path "$HOME/AppData/Local/Microsoft/WinGet/Packages/ajeetdsouza.zoxide_Microsoft.Winget.Source_8wekyb3d8bbwe"
