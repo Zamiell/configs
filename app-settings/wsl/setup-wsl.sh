@@ -797,7 +797,7 @@ fi
 
 # Install GitHub Copilot CLI settings.
 if is-james; then
-  bash "$REPOSITORIES_DIR/configs/app-settings/copilot-cli/copy.sh"
+  bash "$REPOSITORIES_DIR/configs/app-settings/copilot-cli/copy.sh" --quiet
 fi
 
 # Set up podman.

@@ -6,6 +6,22 @@ set -euo pipefail # Exit on errors and undefined variables.
 # https://stackoverflow.com/questions/59895/getting-the-source-directory-of-a-bash-script-from-within
 DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
 
+QUIET=false
+for arg in "$@"; do
+  if [[ "$arg" == "--quiet" ]]; then
+    QUIET=true
+    break
+  fi
+done
+
+echo-already-up-to-date() {
+  local path="$1"
+
+  if [[ "$QUIET" == "false" ]]; then
+    echo "The \"$path\" file is already up to date."
+  fi
+}
+
 SETTINGS_PATH_SRC="$DIR/settings.json"
 SETTINGS_PATH_DST="$HOME/.copilot/settings.json"
 
@@ -13,7 +29,7 @@ SETTINGS_PATH_DST="$HOME/.copilot/settings.json"
 mkdir -p "$(dirname "$SETTINGS_PATH_DST")"
 
 if [[ -f "$SETTINGS_PATH_DST" ]] && cmp --silent "$SETTINGS_PATH_SRC" "$SETTINGS_PATH_DST"; then
-  echo "The \"$SETTINGS_PATH_DST\" file is already up to date."
+  echo-already-up-to-date "$SETTINGS_PATH_DST"
 else
   cp "$SETTINGS_PATH_SRC" "$SETTINGS_PATH_DST"
   echo "Successfully updated: $SETTINGS_PATH_DST"
@@ -32,7 +48,7 @@ install --mode=755 "$DIR/../../bash/commands/say.sh" "$HOME/.copilot/hooks/say.s
 install --mode=755 "$DIR/hooks/sound.sh" "$HOME/.copilot/hooks/sound.sh"
 
 if [[ -f "$HOOK_PATH_DST" ]] && cmp --silent "$HOOK_PATH_SRC" "$HOOK_PATH_DST"; then
-  echo "The \"$HOOK_PATH_DST\" file is already up to date."
+  echo-already-up-to-date "$HOOK_PATH_DST"
 else
   cp "$HOOK_PATH_SRC" "$HOOK_PATH_DST"
   echo "Successfully updated: $HOOK_PATH_DST"
@@ -42,7 +58,7 @@ TIMING_HOOK_PATH_SRC="$DIR/hooks/prompt-timing.json"
 TIMING_HOOK_PATH_DST="$HOME/.copilot/hooks/prompt-timing.json"
 
 if [[ -f "$TIMING_HOOK_PATH_DST" ]] && cmp --silent "$TIMING_HOOK_PATH_SRC" "$TIMING_HOOK_PATH_DST"; then
-  echo "The \"$TIMING_HOOK_PATH_DST\" file is already up to date."
+  echo-already-up-to-date "$TIMING_HOOK_PATH_DST"
 else
   cp "$TIMING_HOOK_PATH_SRC" "$TIMING_HOOK_PATH_DST"
   echo "Successfully updated: $TIMING_HOOK_PATH_DST"
@@ -52,7 +68,7 @@ TIMING_SCRIPT_PATH_SRC="$DIR/hooks/prompt-timing.sh"
 TIMING_SCRIPT_PATH_DST="$HOME/.copilot/hooks/prompt-timing.sh"
 
 if [[ -x "$TIMING_SCRIPT_PATH_DST" ]] && cmp --silent "$TIMING_SCRIPT_PATH_SRC" "$TIMING_SCRIPT_PATH_DST"; then
-  echo "The \"$TIMING_SCRIPT_PATH_DST\" file is already up to date."
+  echo-already-up-to-date "$TIMING_SCRIPT_PATH_DST"
 else
   install --mode=755 "$TIMING_SCRIPT_PATH_SRC" "$TIMING_SCRIPT_PATH_DST"
   echo "Successfully updated: $TIMING_SCRIPT_PATH_DST"
