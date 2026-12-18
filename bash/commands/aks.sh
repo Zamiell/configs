@@ -234,12 +234,12 @@ EOF
       --url "https://management.azure.com${scope}/providers/Microsoft.Authorization/roleAssignmentScheduleRequests/${request_id}?api-version=2020-10-01" \
       --body "{\"properties\":{\"principalId\":\"${principal_id}\",\"roleDefinitionId\":\"${role_definition_id}\",\"requestType\":\"SelfActivate\",\"linkedRoleEligibilityScheduleId\":\"${linked_schedule_id}\",\"justification\":\"${justification}\",\"scheduleInfo\":{\"startDateTime\":\"${start_time}\",\"expiration\":{\"type\":\"AfterDuration\",\"duration\":\"${duration}\"}}}}" 2>&1)
 
-    if echo "$activation_response" | grep --quiet "RoleAssignmentExists"; then
+    if grep --quiet "RoleAssignmentExists" <<< "$activation_response"; then
       akspim-success "Role already active for $env_name (skipping activation)"
       return 0
     fi
 
-    if echo "$activation_response" | grep --quiet '"error"'; then
+    if grep --quiet '"error"' <<< "$activation_response"; then
       akspim-error "$activation_response"
       return 1
     fi
@@ -294,18 +294,18 @@ EOF
       --url "https://management.azure.com${scope}/providers/Microsoft.Authorization/roleAssignmentScheduleRequests/${request_id}?api-version=2020-10-01" \
       --body "{\"properties\":{\"principalId\":\"${principal_id}\",\"roleDefinitionId\":\"${role_definition_id}\",\"requestType\":\"SelfDeactivate\",\"linkedRoleEligibilityScheduleId\":\"${linked_schedule_id}\"}}" 2>&1)
 
-    if echo "$deactivation_response" | grep -qi "RoleAssignmentDoesNotExist\\|is not active\\|no active assignment"; then
+    if grep -qi "RoleAssignmentDoesNotExist\\|is not active\\|no active assignment" <<< "$deactivation_response"; then
       akspim-warning "Role is not active for $env_name (nothing to deactivate)"
       return 0
     fi
 
     # PIM refuses to deactivate a role that was activated less than 5 minutes ago.
-    if echo "$deactivation_response" | grep --quiet "ActiveDurationTooShort"; then
+    if grep --quiet "ActiveDurationTooShort" <<< "$deactivation_response"; then
       akspim-warning "Role for $env_name was activated too recently to deactivate (PIM requires 5 minutes); try again shortly"
       return 0
     fi
 
-    if echo "$deactivation_response" | grep --quiet '"error"'; then
+    if grep --quiet '"error"' <<< "$deactivation_response"; then
       akspim-error "$deactivation_response"
       return 1
     fi

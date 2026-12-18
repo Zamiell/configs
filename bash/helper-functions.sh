@@ -498,7 +498,7 @@ get-git-remote-details() (
     return 1
   fi
 
-  if echo "$remote_url" | grep --quiet "github.com"; then
+  if grep --quiet "github.com" <<< "$remote_url"; then
     local host="github"
 
     local author
@@ -529,7 +529,7 @@ get-git-remote-details() (
     return
   fi
 
-  if echo "$remote_url" | grep --quiet "dev.azure.com"; then
+  if grep --quiet "dev.azure.com" <<< "$remote_url"; then
     local host="azure-devops"
 
     local organization
@@ -972,7 +972,7 @@ is-github-repository() (
   local remote_url
   remote_url=$(git remote get-url origin)
 
-  if echo "$remote_url" | grep --quiet "github.com"; then
+  if grep --quiet "github.com" <<< "$remote_url"; then
     return # True
   fi
 

@@ -196,7 +196,7 @@ gbd() (
 
   # Delete the branch remotely.
   if [[ "$only_local" == "false" ]]; then
-    if git ls-remote --heads origin "$branch_name" | grep --quiet .; then
+    if [[ -n "$(git ls-remote --heads origin "$branch_name")" ]]; then
       git push origin ":$branch_name"
       echo "Deleted branch \"$branch_name\" remotely."
     else
@@ -986,7 +986,7 @@ gpr() (
   assert-azure-devops-host "$host"
 
   # Validate that the remote branch exists.
-  if ! git ls-remote --heads origin "$branch_name" | grep --quiet .; then
+  if [[ -z "$(git ls-remote --heads origin "$branch_name")" ]]; then
     echo "Error: The \"$branch_name\" branch does not exist on the remote host: $host" >&2
     return 1
   fi

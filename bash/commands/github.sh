@@ -40,7 +40,7 @@ gh-clean() (
     local branch_object_id
     branch_object_id=$(git rev-parse "$branch")
 
-    if echo "$my_merged_object_ids" | grep --line-regexp --quiet "$branch_object_id"; then
+    if grep --line-regexp --quiet "$branch_object_id" <<< "$my_merged_object_ids"; then
       echo "GitHub pull request branch has been merged on the upstream: $branch"
 
       git branch --delete --force "$branch"

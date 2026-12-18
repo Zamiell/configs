@@ -237,6 +237,8 @@ csf() (
 )
 
 decrypt() (
+  set -euo pipefail # Exit on errors and undefined variables.
+
   if ! command -v age &> /dev/null; then
     echo "Error: age is required to get/set secrets. If you are on Windows, you can install it with: winget install --exact --id FiloSottile.age" >&2
     exit 1
@@ -247,12 +249,6 @@ decrypt() (
     return 1
   fi
   local file_path="$1"
-
-  local ssh_private_key_path="$HOME/.ssh/id_ed25519"
-  if [[ ! -s "$ssh_private_key_path" ]]; then
-    echo "Error: The \"$ssh_private_key_path\" file does not exist or is 0 bytes." >&2
-    exit 1
-  fi
 
   if [[ -z "${REPOSITORIES_DIR:-}" ]]; then
     echo "Error: You can only use this command if your repositories directory is in one of the standard locations." >&2
@@ -271,20 +267,16 @@ decrypt() (
 
   git -C "$secrets_path" pull --rebase --quiet
 
-  umask 077 # Create new files with "600" permissions.
-
-  if [[ -f "$file_path" ]]; then
-    local tmp_file
-    tmp_file=$(mktemp)
-    trap 'rm -f "$tmp_file"' EXIT
-    age --decrypt --identity "$ssh_private_key_path" --output "$tmp_file" "$age_path"
-    if cmp --silent "$file_path" "$tmp_file"; then
-      echo "Error: The content of \"$age_path\" is already decrypted in \"$file_path\". Nothing to do." >&2
-      exit 1
-    fi
+  local tmp_file
+  tmp_file=$(mktemp)
+  trap 'rm -f "$tmp_file"' EXIT
+  age --decrypt --identity "$secrets_path/key.txt.age" --output "$tmp_file" "$age_path"
+  if [[ -f "$file_path" ]] && cmp --silent "$file_path" "$tmp_file"; then
+    echo "Error: The content of \"$age_path\" is already decrypted in \"$file_path\". Nothing to do." >&2
+    exit 1
   fi
 
-  age --decrypt --identity "$ssh_private_key_path" --output "$file_path" "$age_path"
+  mv "$tmp_file" "$file_path"
   echo "Successfully decrypted: $age_path --> $file_path"
 )
 
@@ -307,12 +299,6 @@ encrypt() (
     return 1
   fi
 
-  local ssh_public_key_path="$HOME/.ssh/id_ed25519.pub"
-  if [[ ! -s "$ssh_public_key_path" ]]; then
-    echo "Error: The \"$ssh_public_key_path\" file does not exist or is 0 bytes." >&2
-    exit 1
-  fi
-
   if [[ -z "${REPOSITORIES_DIR:-}" ]]; then
     echo "Error: You can only use this command if your repositories directory is in one of the standard locations." >&2
     exit 1
@@ -331,23 +317,17 @@ encrypt() (
   git -C "$secrets_path" pull --rebase --quiet
 
   if [[ -f "$age_path" ]]; then
-    local ssh_private_key_path="$HOME/.ssh/id_ed25519"
-    if [[ ! -s "$ssh_private_key_path" ]]; then
-      echo "Error: The \"$ssh_private_key_path\" file does not exist or is 0 bytes." >&2
-      exit 1
-    fi
-
     local tmp_file
     tmp_file=$(mktemp)
     trap 'rm -f "$tmp_file"' EXIT
-    age --decrypt --identity "$ssh_private_key_path" --output "$tmp_file" "$age_path"
+    age --decrypt --identity "$secrets_path/key.txt.age" --output "$tmp_file" "$age_path"
     if cmp --silent "$file_path" "$tmp_file"; then
       echo "Error: The content of \"$file_path\" is already encrypted in \"$age_path\". Nothing to do." >&2
       exit 1
     fi
   fi
 
-  age --encrypt --recipients-file "$ssh_public_key_path" --output "$age_path" "$file_path"
+  age --encrypt --recipients-file "$secrets_path/key.txt.pub" --output "$age_path" "$file_path"
   git -C "$secrets_path" add --all
   git -C "$secrets_path" commit --message update
   git -C "$secrets_path" push

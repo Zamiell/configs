@@ -28,7 +28,7 @@ is-developer-mode-enabled() (
 
   local reg_output
   reg_output=$(MSYS_NO_PATHCONV=1 reg query 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock' /v AllowDevelopmentWithoutDevLicense 2> /dev/null)
-  echo "$reg_output" | grep --quiet "0x1"
+  grep --quiet "0x1" <<< "$reg_output"
 )
 
 is-git-bash() (

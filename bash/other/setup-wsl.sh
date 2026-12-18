@@ -427,7 +427,7 @@ fi
 
 # Install the .NET 10 SDK.
 # https://learn.microsoft.com/en-us/dotnet/core/install/linux-ubuntu-install
-if ! command -v dotnet > /dev/null 2>&1 || ! dotnet --list-sdks | grep --quiet '^10\.0\.'; then
+if ! command -v dotnet > /dev/null 2>&1 || ! grep --quiet '^10\.0\.' < <(dotnet --list-sdks); then
   echo "Installing the .NET 10 SDK."
   ensure-microsoft-package-repository
   sudo apt-get install dotnet-sdk-10.0 --yes
@@ -753,7 +753,7 @@ fi
 # Decrypt environment variables.
 if is-james && [[ ! -s "$HOME/.env" ]]; then
   echo "Decrypting: $HOME/.env"
-  age --decrypt --identity "$HOME/.ssh/id_ed25519" --output "$HOME/.env" "$REPOSITORIES_DIR/secrets/.env.age"
+  age --decrypt --identity "$REPOSITORIES_DIR/secrets/key.txt.age" --output "$HOME/.env" "$REPOSITORIES_DIR/secrets/.env.age"
   chmod 600 "$HOME/.env"
 fi
 
