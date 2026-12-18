@@ -262,6 +262,7 @@
     "worktreepath",
     "worktrees",
     "wpasupplicant",
+    "wslconfig",
     "WSLENV",
     "wslpath",
     "wslview",
