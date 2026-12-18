@@ -35,7 +35,9 @@ if [[ -z "${REQUESTS_CA_BUNDLE:-}" ]]; then
     unset AZURE_CLI_CA_BUNDLE
   fi
 fi
-add-company-cert-to-requests-ca-bundle
+if [[ -n "${COMPANY_CERT_PATH:-}" ]]; then
+  add-company-cert-to-requests-ca-bundle
+fi
 
 if is-git-bash; then
   # Change the symbolic link mode from "deepcopy" to "nativestrict" so that symbolic links work
