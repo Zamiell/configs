@@ -201,7 +201,6 @@ sudo apt-get auto-remove -qq --yes
 
 # Install some operating system packages.
 declare -a packages=(
-  "age"
   "bind9-dnsutils"
   "build-essential"
   "earlyoom"
@@ -497,6 +496,14 @@ fi
 # -------------
 # Install tools
 # -------------
+
+# Install age. (The version in the Ubuntu repositories is too old to support post-quantum keys.)
+# https://github.com/FiloSottile/age
+if [[ ! -x "$HOME/.local/bin/age" ]]; then
+  echo "Installing age."
+  DOWNLOAD_URL=$(get-github-latest-release-url "FiloSottile/age" "age-{tag_name}-linux-amd64.tar.gz")
+  curl --silent --fail --show-error --location "$DOWNLOAD_URL" | tar -xzf - -C "$HOME/.local/bin/" --strip-components=1 --wildcards "age/age*"
+fi
 
 # Install agenix.
 # https://github.com/ryantm/agenix
