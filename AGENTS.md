@@ -6,5 +6,6 @@
 - Only write code with normal ASCII characters. Never use emojis in your code.
 - Never put pointless comments in your code. You should be writing easy to read code, making comments superfluous.
 - Automatically commit and push to main when doing a change.
+- After pushing, include a GitHub link to the pushed commit in your response.
 - Do not document new features in the "README.md" unless explicitly asked to.
 - Do not use Git worktrees. Make all changes directly in the main checkout so that they are picked up by my shell and are visible with `git diff`. If you find yourself running inside of a worktree, stop and tell me before making any changes.
