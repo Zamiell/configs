@@ -25,6 +25,7 @@ akspim() (
   local activate_all="false"
   local deactivate="false"
   local readiness_interval_seconds=5
+  local token_refresh_interval_seconds=60
 
   local dev_subscription="LH-DevOps-Dev-001"
   local dev_resource_group="rg-aks-eus-dev"
@@ -166,6 +167,31 @@ EOF
     done
   }
 
+  # Azure Resource Manager reads group membership from the access token. The Azure CLI reuses a
+  # cached management token until it expires, so a token from before the activation keeps failing
+  # even after the role is active. Remove only the cached management access tokens; the refresh
+  # token stays, so the next "az" call gets a new access token without a new sign-in.
+  akspim-clear-cached-management-tokens() {
+    local cache_file="${AZURE_CONFIG_DIR:-$HOME/.azure}/msal_token_cache.json"
+    if [[ ! -f "$cache_file" ]] || ! command -v jq &> /dev/null; then
+      return 0
+    fi
+
+    (
+      if command -v flock &> /dev/null; then
+        flock 9
+      fi
+      local temp_file
+      temp_file=$(mktemp "${cache_file}.XXXXXX")
+      if jq '.AccessToken |= with_entries(select(.value.target | test("management") | not))' "$cache_file" > "$temp_file" 2> /dev/null; then
+        chmod --reference="$cache_file" "$temp_file" 2> /dev/null || chmod 600 "$temp_file"
+        mv "$temp_file" "$cache_file"
+      else
+        rm -f "$temp_file"
+      fi
+    ) 9> "${cache_file}.akspim.lock"
+  }
+
   akspim-wait-for-readiness() {
     if [[ -z "${1:-}" ]]; then
       akspim-error "The environment is required."
@@ -183,6 +209,10 @@ EOF
     akspim-info "Checking AKS credential readiness for $env_name (polling every ${readiness_interval_seconds}s)..."
 
     while true; do
+      if ((elapsed % token_refresh_interval_seconds == 0)); then
+        akspim-clear-cached-management-tokens
+      fi
+
       if az aks get-credentials \
         --subscription "$env_subscription" \
         --resource-group "$env_resource_group" \
