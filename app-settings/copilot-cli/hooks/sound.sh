@@ -3,6 +3,13 @@
 set -euo pipefail # Exit on errors and undefined variables.
 
 DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
+
+# The "say.sh" file depends on definitions from the interactive shell, which hooks do not load.
+is-mac-os() {
+  [[ "$(uname)" == "Darwin" ]]
+}
+WINDOWS_POWERSHELL_PATH="/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+
 # shellcheck source=../../../bash/commands/say.sh
 source "$DIR/say.sh"
 
