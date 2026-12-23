@@ -1170,8 +1170,39 @@ gprh() (
       pull_request_id=$(get-azure-devops-active-pull-request-id-for-current-branch) || return 1
       ;;
     1)
+      local organization project
       details=$(get-azure-devops-pull-request-url-details "$1") || return 1
-      read -r _organization _project repository pull_request_id <<< "$details"
+      read -r organization project repository pull_request_id <<< "$details"
+
+      assert-jq-installed
+
+      local host="azure-devops"
+      local personal_access_token
+      personal_access_token=$(get-azure-devops-personal-access-token "$host")
+      local azdo_api_url
+      azdo_api_url=$(get-azure-devops-pull-requests-api-url "$host" "$organization" "$project" "$repository")
+      azdo_api_url="${azdo_api_url%%\?*}/$pull_request_id?${azdo_api_url#*\?}"
+
+      local response status
+      response=$(curl \
+        --silent \
+        --fail \
+        --show-error \
+        --connect-timeout 10 \
+        --max-time 60 \
+        --user ":$personal_access_token" \
+        "$azdo_api_url") || {
+        echo "Error: Failed to read pull request: $1" >&2
+        return 1
+      }
+      if ! status=$(jq -er '.status | select(type == "string" and length > 0)' <<< "$response"); then
+        echo "Error: Invalid pull request status response: $1" >&2
+        return 1
+      fi
+      if [[ "$status" != "active" ]]; then
+        echo "Error: Pull request is not active (status: $status)." >&2
+        return 1
+      fi
       ;;
     *)
       echo "Usage: ${FUNCNAME[0]} [pull-request-url]" >&2
