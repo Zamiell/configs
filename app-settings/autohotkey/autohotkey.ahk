@@ -38,28 +38,19 @@ RCtrl & RWin::{
 ; -----------------
 
 ^+!1::{
-  Send("Rebase this branch on master for me and fix any merge conflicts.")
+  Send("Rebase this branch on master and fix the merge conflicts, if any.")
   Sleep(500)
   Send("{Enter}")
 }
 
-^+!b::{
-  Send("Do not bother me with routine reconnaissance or linting tasks; only stop if you are absolutely blocked.")
+^+!2::{
+  Send("Those pull request(s) have been merged to main/master. Continue.")
   Sleep(500)
   Send("{Enter}")
 }
 
 ^+!n::{
   Send("Hello{!} Please read the following link: https://nohello.net/en/{Enter}")
-}
-
-^+!p::{
-  Send("{Ctrl down}l{Ctrl up}")
-  Send("{Ctrl down}c{Ctrl up}")
-  WinActivate("ahk_exe WindowsTerminal.exe")
-  WinWaitActive("ahk_exe WindowsTerminal.exe")
-  Send('pi "{Ctrl down}v{Ctrl up}"')
-  Send("{Enter}")
 }
 
 ; @endregion
