@@ -17,6 +17,10 @@ copy_settings() {
     return
   fi
 
+  if [[ -f "$settings_path_dst" ]]; then
+    diff --unified --color=auto "$settings_path_dst" "$SETTINGS_PATH_SRC" || true
+  fi
+
   cp "$SETTINGS_PATH_SRC" "$settings_path_dst"
   echo "Successfully updated: $settings_path_dst"
 }

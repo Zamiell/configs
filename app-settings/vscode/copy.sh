@@ -16,6 +16,10 @@ for FILE_NAME in keybindings.json settings.json; do
     continue
   fi
 
+  if [[ -f "$CONFIG_PATH" ]]; then
+    diff --unified --color=auto "$CONFIG_PATH" "$DIR/$FILE_NAME" || true
+  fi
+
   cp "$DIR/$FILE_NAME" "$CONFIG_PATH"
   echo "Successfully updated: $CONFIG_PATH"
   UPDATED=true

@@ -14,6 +14,10 @@ if [[ -f "$CONFIG_PATH_DST" ]] && cmp --silent "$CONFIG_PATH_SRC" "$CONFIG_PATH_
   exit
 fi
 
+if [[ -f "$CONFIG_PATH_DST" ]]; then
+  diff --unified --color=auto "$CONFIG_PATH_DST" "$CONFIG_PATH_SRC" || true
+fi
+
 cp "$CONFIG_PATH_SRC" "$CONFIG_PATH_DST"
 echo "Successfully updated: $CONFIG_PATH_DST"
 echo "Run \"wsl.exe --shutdown\" for the changes to take effect."

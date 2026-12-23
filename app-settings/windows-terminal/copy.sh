@@ -14,5 +14,9 @@ if [[ -f "$SETTINGS_PATH_DST" ]] && cmp --silent "$SETTINGS_PATH_SRC" "$SETTINGS
   exit
 fi
 
+if [[ -f "$SETTINGS_PATH_DST" ]]; then
+  diff --unified --color=auto "$SETTINGS_PATH_DST" "$SETTINGS_PATH_SRC" || true
+fi
+
 cp "$SETTINGS_PATH_SRC" "$SETTINGS_PATH_DST"
 echo "Successfully updated: $SETTINGS_PATH_DST"
