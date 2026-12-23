@@ -26,5 +26,5 @@ for target in "$@"; do
 
   WSLVIEW_TARGET="$target" \
     WSLENV="WSLVIEW_TARGET${WSLENV:+:$WSLENV}" \
-    powershell.exe -NoProfile -NonInteractive -Command "\$target = \$env:WSLVIEW_TARGET; if ([string]::IsNullOrWhiteSpace(\$target)) { exit 1 }; Start-Process -FilePath \$target" > /dev/null 2>&1
+    /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -NonInteractive -Command "\$target = \$env:WSLVIEW_TARGET; if ([string]::IsNullOrWhiteSpace(\$target)) { exit 1 }; Start-Process -FilePath \$target" > /dev/null 2>&1
 done

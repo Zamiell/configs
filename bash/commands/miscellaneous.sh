@@ -91,7 +91,7 @@ BROWSER
 
   local existing_edge_window_handles
   # shellcheck disable=SC2016
-  existing_edge_window_handles=$(powershell.exe -NoProfile -NonInteractive -Command '
+  existing_edge_window_handles=$("$WINDOWS_POWERSHELL_PATH" -NoProfile -NonInteractive -Command '
     $handles = Get-Process -Name msedge -ErrorAction SilentlyContinue |
       Where-Object { $_.MainWindowHandle -ne 0 } |
       ForEach-Object { $_.MainWindowHandle }
@@ -104,7 +104,7 @@ BROWSER
   export AZL_EXISTING_EDGE_WINDOW_HANDLES="$existing_edge_window_handles"
   export WSLENV="AZL_EXISTING_EDGE_WINDOW_HANDLES${WSLENV:+:$WSLENV}"
   # shellcheck disable=SC2016
-  if ! powershell.exe -NoProfile -NonInteractive -Command '
+  if ! "$WINDOWS_POWERSHELL_PATH" -NoProfile -NonInteractive -Command '
     $existingHandles = @(
       $env:AZL_EXISTING_EDGE_WINDOW_HANDLES -split "," |
         Where-Object { $_ -ne "" } |
@@ -165,7 +165,8 @@ canary() (
 if is-mac-os; then
   alias clip="pbcopy"
 else
-  alias clip="clip.exe"
+  # shellcheck disable=SC2139
+  alias clip="$WINDOWS_CLIP_PATH"
 fi
 
 # "co" is short for "copilot". (See below.)
@@ -442,12 +443,12 @@ minionpass() (
     return 1
   fi
 
-  if ! command -v clip.exe &> /dev/null; then
+  if [[ ! -x "$WINDOWS_CLIP_PATH" ]]; then
     echo "Error: \"clip.exe\" was not found. This command is intended to be run inside of Git Bash or WSL." >&2
     return 1
   fi
 
-  printf "%s" "$MINION_HTTP_PASSWORD" | clip.exe
+  printf "%s" "$MINION_HTTP_PASSWORD" | "$WINDOWS_CLIP_PATH"
 )
 
 # "n" is short for "nuke".
@@ -633,13 +634,13 @@ alias vim="vim -c 'set mouse='"
 vpn() (
   set -euo pipefail # Exit on errors and undefined variables.
 
-  if ! command -v powershell.exe > /dev/null; then
-    echo "Error: powershell.exe is not available. WSL Windows interop must be enabled." >&2
+  if [[ ! -x "$WINDOWS_POWERSHELL_PATH" ]]; then
+    echo "Error: \"powershell.exe\" was not found. This command is intended to be run inside of Git Bash or WSL." >&2
     return 1
   fi
 
   # shellcheck disable=SC2016
-  powershell.exe -NoProfile -ExecutionPolicy Bypass -Command '
+  "$WINDOWS_POWERSHELL_PATH" -NoProfile -ExecutionPolicy Bypass -Command '
     $ErrorActionPreference = "Stop"
 
     $panGpaPath = Join-Path $env:ProgramFiles "Palo Alto Networks\GlobalProtect\PanGPA.exe"

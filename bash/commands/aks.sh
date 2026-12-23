@@ -87,7 +87,7 @@ EOF
       return
     fi
 
-    powershell.exe -NoProfile -Command "[guid]::NewGuid().ToString().ToLower()" | tr -d '\r'
+    pwsh -NoProfile -Command "[guid]::NewGuid().ToString().ToLower()" | tr -d '\r'
   }
 
   akspim-resolve-environment() {

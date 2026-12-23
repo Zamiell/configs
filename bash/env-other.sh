@@ -76,3 +76,16 @@ if is-wsl && [[ -s "/usr/local/bin/wslview" ]]; then
   export BROWSER="wslview"
   export GH_BROWSER="wslview"
 fi
+
+# The Windows PATH is disabled on WSL, so we specify the full path to the Windows programs that we
+# need. (Git Bash mounts the C drive at a different location.)
+if [[ -d "/mnt/c/Windows" ]]; then
+  WINDOWS_SYSTEM_DIR="/mnt/c/Windows/System32"
+else
+  WINDOWS_SYSTEM_DIR="/c/Windows/System32"
+fi
+# shellcheck disable=SC2034
+WINDOWS_CLIP_PATH="$WINDOWS_SYSTEM_DIR/clip.exe"
+# This is only for commands that must interact with Windows. Otherwise, use "pwsh".
+# shellcheck disable=SC2034
+WINDOWS_POWERSHELL_PATH="$WINDOWS_SYSTEM_DIR/WindowsPowerShell/v1.0/powershell.exe"

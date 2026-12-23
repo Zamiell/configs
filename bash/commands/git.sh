@@ -126,14 +126,14 @@ gbcl() (
 
 # "gbcp" is short for "git branch copy", which will put the branch name into the clipboard.
 gbcp() (
-  if ! command -v clip.exe &> /dev/null; then
+  if [[ ! -x "$WINDOWS_CLIP_PATH" ]]; then
     echo "Error: \"clip.exe\" was not found. This command is intended to be run inside of Git Bash or WSL." >&2
     return 1
   fi
 
   local branch_name
   branch_name=$(git branch --show-current)
-  printf "%s" "$branch_name" | clip.exe
+  printf "%s" "$branch_name" | "$WINDOWS_CLIP_PATH"
 )
 
 # "gbd" is short for "git branch delete", which will delete the branch both locally and remotely.

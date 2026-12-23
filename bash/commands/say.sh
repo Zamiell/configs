@@ -9,7 +9,7 @@ if ! is-mac-os; then
     fi
 
     # shellcheck disable=SC2016
-    printf '%s' "$*" | powershell.exe -NoProfile -Command '
+    printf '%s' "$*" | "$WINDOWS_POWERSHELL_PATH" -NoProfile -Command '
       $ErrorActionPreference = "Stop"
       [Console]::InputEncoding = [System.Text.Encoding]::UTF8
       Add-Type -AssemblyName System.Speech
