@@ -85,6 +85,13 @@ if ! command -v code &> /dev/null; then
   prepend-path "/mnt/c/Users/$USER/AppData/Local/Programs/Microsoft VS Code/bin"
 fi
 
+# Windows system programs
+# (On WSL, the Windows PATH is disabled, so the directories for "clip.exe" and "powershell.exe" must
+# be added back. We append them so that Linux programs are found without searching the slow Windows
+# file system.)
+append-path "/mnt/c/Windows/System32"
+append-path "/mnt/c/Windows/System32/WindowsPowerShell/v1.0"
+
 # zoxide
 if ! command -v zoxide &> /dev/null; then
   prepend-path "$HOME/AppData/Local/Microsoft/WinGet/Packages/ajeetdsouza.zoxide_Microsoft.Winget.Source_8wekyb3d8bbwe"
