@@ -30,6 +30,10 @@ akspim() (
   local dev_resource_group="rg-aks-eus-dev"
   local dev_cluster_name="aks-eus-dev"
 
+  local stg_subscription="LH-DevOps-Stg-001"
+  local stg_resource_group="rg-aks-eus-stg"
+  local stg_cluster_name="aks-eus-stg"
+
   local prod_subscription="LH-DevOps-Prod-001"
   local prod_resource_group="rg-aks-eus-prod"
   local prod_cluster_name="aks-eus-prod"
@@ -60,9 +64,9 @@ akspim() (
 
   akspim-usage() {
     cat << EOF
-Usage: ${FUNCNAME[1]} [-e dev|prod|sbox] [-a] [-d] [-t duration] [-j justification] [-h]
+Usage: ${FUNCNAME[1]} [-e dev|stg|prod|sbox] [-a] [-d] [-t duration] [-j justification] [-h]
 
-  -e, --env <name>          Target one environment: dev, prod, or sbox
+  -e, --env <name>          Target one environment: dev, stg, prod, or sbox
   -a, --all                 Target all environments
   -d, --deactivate          Deactivate instead of activate
   -t, --duration <iso8601>  Activation duration (default: PT8H)
@@ -99,6 +103,11 @@ EOF
         env_resource_group="$dev_resource_group"
         env_cluster_name="$dev_cluster_name"
         ;;
+      stg)
+        env_subscription="$stg_subscription"
+        env_resource_group="$stg_resource_group"
+        env_cluster_name="$stg_cluster_name"
+        ;;
       prod)
         env_subscription="$prod_subscription"
         env_resource_group="$prod_resource_group"
@@ -121,12 +130,13 @@ EOF
 
     akspim-info "Select AKS environment:"
     echo "  1) dev ($dev_cluster_name)"
-    echo "  2) prod ($prod_cluster_name)"
-    echo "  3) sbox ($sbox_cluster_name)"
-    echo "  4) all"
+    echo "  2) stg ($stg_cluster_name)"
+    echo "  3) prod ($prod_cluster_name)"
+    echo "  4) sbox ($sbox_cluster_name)"
+    echo "  5) all"
 
     while true; do
-      echo -n "Enter choice [1-4]: "
+      echo -n "Enter choice [1-5]: "
       read -r choice
       case "$choice" in
         1)
@@ -134,19 +144,23 @@ EOF
           return
           ;;
         2)
-          target_env="prod"
+          target_env="stg"
           return
           ;;
         3)
-          target_env="sbox"
+          target_env="prod"
           return
           ;;
         4)
+          target_env="sbox"
+          return
+          ;;
+        5)
           activate_all="true"
           return
           ;;
         *)
-          akspim-warning "Invalid selection. Enter 1, 2, 3, or 4"
+          akspim-warning "Invalid selection. Enter 1, 2, 3, 4, or 5"
           ;;
       esac
     done
@@ -403,6 +417,8 @@ EOF
 
       akspim-submit-deactivation-request dev || true
       echo
+      akspim-submit-deactivation-request stg || true
+      echo
       akspim-submit-deactivation-request prod || true
       echo
       akspim-submit-deactivation-request sbox || true
@@ -418,6 +434,7 @@ EOF
     echo
 
     akspim-submit-activation-request dev || true
+    akspim-submit-activation-request stg || true
     akspim-submit-activation-request prod || true
     akspim-submit-activation-request sbox || true
 
@@ -428,6 +445,9 @@ EOF
     akspim-wait-for-readiness dev &
     local pid_dev=$!
 
+    akspim-wait-for-readiness stg &
+    local pid_stg=$!
+
     akspim-wait-for-readiness prod &
     local pid_prod=$!
 
@@ -435,6 +455,7 @@ EOF
     local pid_sbox=$!
 
     wait "$pid_dev" || true
+    wait "$pid_stg" || true
     wait "$pid_prod" || true
     wait "$pid_sbox" || true
     return 0
