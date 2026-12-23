@@ -1176,25 +1176,8 @@ gprh() (
 
       assert-jq-installed
 
-      local host="azure-devops"
-      local personal_access_token
-      personal_access_token=$(get-azure-devops-personal-access-token "$host")
-      local azdo_api_url
-      azdo_api_url=$(get-azure-devops-pull-requests-api-url "$host" "$organization" "$project" "$repository")
-      azdo_api_url="${azdo_api_url%%\?*}/$pull_request_id?${azdo_api_url#*\?}"
-
       local response status
-      response=$(curl \
-        --silent \
-        --fail \
-        --show-error \
-        --connect-timeout 10 \
-        --max-time 60 \
-        --user ":$personal_access_token" \
-        "$azdo_api_url") || {
-        echo "Error: Failed to read pull request: $1" >&2
-        return 1
-      }
+      response=$(get-azure-devops-pull-request-response "azure-devops" "$organization" "$project" "$repository" "$pull_request_id")
       if ! status=$(jq -er '.status | select(type == "string" and length > 0)' <<< "$response"); then
         echo "Error: Invalid pull request status response: $1" >&2
         return 1
@@ -1241,25 +1224,14 @@ gprp() (
   builtin cd "$scripts_path"
 
   local azdo_api_url
-  azdo_api_url=$(get-azure-devops-pull-requests-api-url "$host" "$organization" "$project" "$repository")
-  azdo_api_url="${azdo_api_url%%\?*}/$pull_request_id?${azdo_api_url#*\?}"
+  azdo_api_url=$(get-azure-devops-pull-request-api-url "$host" "$organization" "$project" "$repository" "$pull_request_id")
 
   local reviewers_disabled="false"
   local response
   local status
   local merge_status
   while true; do
-    response=$(curl \
-      --silent \
-      --fail \
-      --show-error \
-      --connect-timeout 10 \
-      --max-time 60 \
-      --user ":$personal_access_token" \
-      "$azdo_api_url") || {
-      echo "Error: Failed to read pull request: $pull_request_url" >&2
-      return 1
-    }
+    response=$(get-azure-devops-pull-request-response "$host" "$organization" "$project" "$repository" "$pull_request_id")
 
     if ! status=$(jq -er '.status | select(type == "string" and length > 0)' <<< "$response") \
       || ! merge_status=$(jq -er '.mergeStatus | select(type == "string" and length > 0)' <<< "$response"); then

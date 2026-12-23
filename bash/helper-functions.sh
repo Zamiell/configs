@@ -334,6 +334,53 @@ get-azure-devops-project-url() (
   echo "https://$domain/$organization/$project"
 )
 
+get-azure-devops-pull-request-api-url() (
+  set -euo pipefail # Exit on errors and undefined variables.
+
+  if [[ "$#" -ne 5 ]]; then
+    echo "Error: Exactly five arguments are required. Usage: ${FUNCNAME[0]} <host> <organization> <project> <repository> <pull-request-id>" >&2
+    return 1
+  fi
+  local host="$1"
+  local organization="$2"
+  local project="$3"
+  local repository="$4"
+  local pull_request_id="$5"
+
+  local azdo_api_url
+  azdo_api_url=$(get-azure-devops-pull-requests-api-url "$host" "$organization" "$project" "$repository")
+
+  echo "${azdo_api_url%%\?*}/$pull_request_id?${azdo_api_url#*\?}"
+)
+
+get-azure-devops-pull-request-response() (
+  set -euo pipefail # Exit on errors and undefined variables.
+
+  if [[ "$#" -ne 5 ]]; then
+    echo "Error: Exactly five arguments are required. Usage: ${FUNCNAME[0]} <host> <organization> <project> <repository> <pull-request-id>" >&2
+    return 1
+  fi
+  local host="$1"
+
+  local personal_access_token
+  personal_access_token=$(get-azure-devops-personal-access-token "$host")
+
+  local azdo_api_url
+  azdo_api_url=$(get-azure-devops-pull-request-api-url "$@")
+
+  curl \
+    --silent \
+    --fail \
+    --show-error \
+    --connect-timeout 10 \
+    --max-time 60 \
+    --user ":$personal_access_token" \
+    "$azdo_api_url" || {
+    echo "Error: Failed to read pull request: $azdo_api_url" >&2
+    return 1
+  }
+)
+
 get-azure-devops-pull-requests-api-url() (
   set -euo pipefail # Exit on errors and undefined variables.
 
