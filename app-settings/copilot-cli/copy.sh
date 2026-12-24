@@ -34,14 +34,26 @@ show-diff() {
 SETTINGS_PATH_SRC="$DIR/settings.json"
 SETTINGS_PATH_DST="$HOME/.copilot/settings.json"
 
+# Machine-specific settings that should not be committed to this repository (e.g. work plugins)
+# can be placed in this file. They are deep-merged on top of the repository settings.
+SETTINGS_OVERRIDES_PATH="$HOME/.copilot/settings.overrides.json"
+
 # First, copy the main settings file.
 mkdir -p "$(dirname "$SETTINGS_PATH_DST")"
 
-if [[ -f "$SETTINGS_PATH_DST" ]] && cmp --silent "$SETTINGS_PATH_SRC" "$SETTINGS_PATH_DST"; then
+SETTINGS_PATH_MERGED=$(mktemp)
+trap 'rm --force "$SETTINGS_PATH_MERGED"' EXIT
+if [[ -f "$SETTINGS_OVERRIDES_PATH" ]]; then
+  jq --slurp '.[0] * .[1]' "$SETTINGS_PATH_SRC" "$SETTINGS_OVERRIDES_PATH" > "$SETTINGS_PATH_MERGED"
+else
+  cp "$SETTINGS_PATH_SRC" "$SETTINGS_PATH_MERGED"
+fi
+
+if [[ -f "$SETTINGS_PATH_DST" ]] && cmp --silent "$SETTINGS_PATH_MERGED" "$SETTINGS_PATH_DST"; then
   echo-already-up-to-date "$SETTINGS_PATH_DST"
 else
-  show-diff "$SETTINGS_PATH_SRC" "$SETTINGS_PATH_DST"
-  cp "$SETTINGS_PATH_SRC" "$SETTINGS_PATH_DST"
+  show-diff "$SETTINGS_PATH_MERGED" "$SETTINGS_PATH_DST"
+  cp "$SETTINGS_PATH_MERGED" "$SETTINGS_PATH_DST"
   echo "Successfully updated: $SETTINGS_PATH_DST"
 fi
 
