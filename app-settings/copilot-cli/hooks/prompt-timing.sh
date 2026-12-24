@@ -15,12 +15,6 @@ else
     exit 0
   fi
 
-  # When background work completes, the runtime starts a new turn with a synthetic prompt, which
-  # should not reset the timer of the prompt that the user submitted.
-  if [[ "$1" == "start" ]] && jq --exit-status '.prompt | startswith("<system_notification>")' <<< "$INPUT" > /dev/null; then
-    exit 0
-  fi
-
   SESSION_ID=$(jq --raw-output ".sessionId" <<< "$INPUT")
   TIMESTAMP=$(jq --raw-output ".timestamp" <<< "$INPUT")
 fi
@@ -32,11 +26,22 @@ fi
 
 STATE_DIRECTORY="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/copilot-prompt-timing-$UID"
 STATE_PATH="$STATE_DIRECTORY/$SESSION_ID"
+STOPPED_STATE_PATH="$STATE_PATH.stopped"
 
 case "$1" in
   start)
+    # When background work completes, the runtime starts a new turn with a synthetic prompt. That
+    # turn continues the work of the prompt that the user submitted, so it resumes the same timer.
+    if jq --exit-status '.prompt | startswith("<system_notification>")' <<< "$INPUT" > /dev/null; then
+      if [[ -f "$STOPPED_STATE_PATH" ]]; then
+        mv "$STOPPED_STATE_PATH" "$STATE_PATH"
+      fi
+      exit 0
+    fi
+
     install --directory --mode=700 "$STATE_DIRECTORY"
     printf "%s\n" "$TIMESTAMP" > "$STATE_PATH"
+    rm --force "$STOPPED_STATE_PATH"
     ;;
   stop | display)
     if [[ -f "$STATE_PATH" ]]; then
@@ -57,7 +62,7 @@ case "$1" in
         --arg message "Prompt completed at $COMPLETED_AT after ${ELAPSED_MINUTES}m ${REMAINING_SECONDS}s" \
         '{type: "progress", message: $message}'
 
-      rm --force "$STATE_PATH"
+      mv "$STATE_PATH" "$STOPPED_STATE_PATH"
     fi
 
     if [[ "$1" == "stop" ]]; then
