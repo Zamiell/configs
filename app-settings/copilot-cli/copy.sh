@@ -38,7 +38,8 @@ SETTINGS_PATH_DST="$HOME/.copilot/settings.json"
 # are placed in this file. They are deep-merged on top of the repository settings.
 SETTINGS_OVERRIDES_PATH="$HOME/.copilot/settings.overrides.json"
 if [[ ! -f "$SETTINGS_OVERRIDES_PATH" ]]; then
-  echo "Error: The \"$SETTINGS_OVERRIDES_PATH\" file does not exist. Create it with \"{}\" if this machine has no overrides." >&2
+  echo "Error: The \"$SETTINGS_OVERRIDES_PATH\" file does not exist. If this machine has no overrides, create it with:" >&2
+  echo "mkdir -p \"$(dirname "$SETTINGS_OVERRIDES_PATH")\" && echo '{}' > \"$SETTINGS_OVERRIDES_PATH\"" >&2
   exit 1
 fi
 
