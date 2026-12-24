@@ -13,11 +13,44 @@ WINDOWS_POWERSHELL_PATH="/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershe
 # shellcheck source=../../../bash/commands/say.sh
 source "$DIR/say.sh"
 
-SESSION_ID=$(jq --exit-status --raw-output '.sessionId | select(type == "string")')
+INPUT=$(cat)
+
+# Subagents fire the same hooks as the main agent, but with an "agentId" field.
+if jq --exit-status '.agentId != null' <<< "$INPUT" > /dev/null; then
+  exit 0
+fi
+
+SESSION_ID=$(jq --exit-status --raw-output '.sessionId | select(type == "string")' <<< "$INPUT")
 if [[ ! "$SESSION_ID" =~ ^[[:alnum:]-]+$ ]]; then
   echo "Error: Invalid Copilot session ID." >&2
   exit 1
 fi
+
+STATE_DIRECTORY="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/copilot-speech-$UID"
+install --directory --mode=700 "$STATE_DIRECTORY"
+TRIGGER_PATH="$STATE_DIRECTORY/$SESSION_ID.trigger"
+
+# When background work (e.g. a shell or subagent) completes, the runtime starts a new turn with a
+# synthetic prompt. Only turns started by the user should play a sound when they end.
+case "${1:-}" in
+  prompt)
+    if jq --exit-status '.prompt | startswith("<system_notification>")' <<< "$INPUT" > /dev/null; then
+      printf "notification\n" > "$TRIGGER_PATH"
+    else
+      printf "user\n" > "$TRIGGER_PATH"
+    fi
+    exit 0
+    ;;
+  stop)
+    if [[ -f "$TRIGGER_PATH" ]] && [[ "$(< "$TRIGGER_PATH")" == "notification" ]]; then
+      exit 0
+    fi
+    ;;
+  *)
+    echo "Usage: sound.sh <prompt|stop>" >&2
+    exit 1
+    ;;
+esac
 
 SESSION_NAME=$(
   python3 - "${COPILOT_HOME:-$HOME/.copilot}/session-state/$SESSION_ID/workspace.yaml" << 'PY'
@@ -39,8 +72,6 @@ print(name, end="")
 PY
 )
 
-STATE_DIRECTORY="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/copilot-speech-$UID"
-install --directory --mode=700 "$STATE_DIRECTORY"
 exec 9> "$STATE_DIRECTORY/sound.lock"
 flock --exclusive 9
 say "session $SESSION_NAME"
