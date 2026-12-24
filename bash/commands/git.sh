@@ -1204,9 +1204,20 @@ gprh() (
 gprp() (
   set -euo pipefail # Exit on errors and undefined variables.
 
-  if [[ "$#" -ne 1 ]]; then
-    echo "Error: Exactly one pull request URL is required. Usage: ${FUNCNAME[0]} <pull-request-url>" >&2
+  if [[ "$#" -eq 0 ]]; then
+    echo "Error: At least one pull request URL is required. Usage: ${FUNCNAME[0]} <pull-request-url>..." >&2
     return 1
+  fi
+
+  if [[ "$#" -gt 1 ]]; then
+    local url
+    for url in "$@"; do
+      get-azure-devops-pull-request-url-details "$url" > /dev/null || return 1
+    done
+    for url in "$@"; do
+      gprp "$url"
+    done
+    return
   fi
 
   local pull_request_url="$1"
