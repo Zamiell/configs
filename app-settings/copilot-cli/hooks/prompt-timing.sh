@@ -7,6 +7,20 @@ if [[ "$1" == "display" ]]; then
   SESSION_ID=$(jq --raw-output ".session_id" <<< "$INPUT")
   TIMESTAMP=$(date +%s%3N)
 else
+  # Subagents fire the same hooks as the main agent, but with an "agentId" field.
+  if jq --exit-status '.agentId != null' <<< "$INPUT" > /dev/null; then
+    if [[ "$1" == "stop" ]]; then
+      printf "{}\n"
+    fi
+    exit 0
+  fi
+
+  # When background work completes, the runtime starts a new turn with a synthetic prompt, which
+  # should not reset the timer of the prompt that the user submitted.
+  if [[ "$1" == "start" ]] && jq --exit-status '.prompt | startswith("<system_notification>")' <<< "$INPUT" > /dev/null; then
+    exit 0
+  fi
+
   SESSION_ID=$(jq --raw-output ".sessionId" <<< "$INPUT")
   TIMESTAMP=$(jq --raw-output ".timestamp" <<< "$INPUT")
 fi
