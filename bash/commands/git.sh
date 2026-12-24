@@ -1227,6 +1227,7 @@ gprp() (
   azdo_api_url=$(get-azure-devops-pull-request-api-url "$host" "$organization" "$project" "$repository" "$pull_request_id")
 
   local reviewers_disabled="false"
+  local completion_requested="false"
   local response
   local status
   local merge_status
@@ -1309,6 +1310,57 @@ gprp() (
       bun run remove-all-reviewers-from-pull-request "$repository" "$pull_request_id"
       reviewers_disabled="true"
       echo "Waiting for pull request to merge: $pull_request_url"
+    fi
+
+    local auto_complete_enabled
+    auto_complete_enabled=$(jq -r '.autoCompleteSetBy != null' <<< "$response")
+    if [[ "$auto_complete_enabled" == "false" && "$completion_requested" == "false" && "$merge_status" == "succeeded" ]]; then
+      local project_id
+      if ! project_id=$(jq -er '.repository.project.id | select(type == "string" and length > 0)' <<< "$response"); then
+        echo "Error: Failed to get the project ID of pull request: $pull_request_url" >&2
+        return 1
+      fi
+
+      local project_url
+      project_url=$(get-azure-devops-project-url "$host" "$organization" "$project")
+      local policy_evaluations_api_url="$project_url/_apis/policy/evaluations?artifactId=vstfs:///CodeReview/CodeReviewId/$project_id/$pull_request_id&api-version=7.0-preview.1"
+      local policy_evaluations
+      policy_evaluations=$(curl \
+        --silent \
+        --fail \
+        --show-error \
+        --connect-timeout 10 \
+        --max-time 60 \
+        --user ":$personal_access_token" \
+        "$policy_evaluations_api_url") || {
+        echo "Error: Failed to read policy evaluations of pull request: $pull_request_url" >&2
+        return 1
+      }
+
+      local blocking_policies_passed
+      blocking_policies_passed=$(jq -r 'all(.value[] | select(.configuration.isBlocking); .status == "approved" or .status == "notApplicable")' <<< "$policy_evaluations") || return 1
+      if [[ "$blocking_policies_passed" == "true" ]]; then
+        local complete_payload
+        complete_payload=$(jq '{status: "completed", lastMergeSourceCommit: .lastMergeSourceCommit, completionOptions: (.completionOptions // {})}' <<< "$response")
+
+        echo "Auto-complete is not enabled, so manually completing pull request: $pull_request_url"
+        curl \
+          --silent \
+          --fail \
+          --show-error \
+          --connect-timeout 10 \
+          --max-time 60 \
+          --request PATCH \
+          --output /dev/null \
+          --user ":$personal_access_token" \
+          --header "Content-Type: application/json" \
+          --data "$complete_payload" \
+          "$azdo_api_url" || {
+          echo "Error: Failed to complete pull request: $pull_request_url" >&2
+          return 1
+        }
+        completion_requested="true"
+      fi
     fi
 
     sleep 5
