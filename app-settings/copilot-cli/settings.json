@@ -2,6 +2,7 @@
   "beep": false,
   "copyOnSelect": true,
   "model": "claude-opus-5.5",
+  "pinnedPrompts": true,
   "enabledPlugins": {
     "workiq@work-iq": true
   },
