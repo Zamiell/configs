@@ -37,6 +37,7 @@ if [[ -n "${REPOSITORIES_DIR:-}" ]]; then
   set-cd-alias secrets
 
   # Make various "cd" hotkeys for switching to specific work repositories.
+  set-cd-alias home
   set-cd-alias infrastructure
 fi
 
