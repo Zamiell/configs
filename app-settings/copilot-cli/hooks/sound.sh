@@ -13,6 +13,17 @@ WINDOWS_POWERSHELL_PATH="/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershe
 # shellcheck source=../../../bash/commands/say.sh
 source "$DIR/say.sh"
 
+STATE_DIRECTORY="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/copilot-speech-$UID"
+install --directory --mode=700 "$STATE_DIRECTORY"
+
+# Multiple sessions can finish at the same time, so speech is serialized to avoid overlap.
+if [[ "${1:-}" == "speak" ]]; then
+  exec 9> "$STATE_DIRECTORY/sound.lock"
+  flock --exclusive 9
+  say "session $2"
+  exit 0
+fi
+
 INPUT=$(cat)
 
 # Subagents fire the same hooks as the main agent, but with an "agentId" field.
@@ -26,8 +37,6 @@ if [[ ! "$SESSION_ID" =~ ^[[:alnum:]-]+$ ]]; then
   exit 1
 fi
 
-STATE_DIRECTORY="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/copilot-speech-$UID"
-install --directory --mode=700 "$STATE_DIRECTORY"
 TRIGGER_PATH="$STATE_DIRECTORY/$SESSION_ID.trigger"
 
 # When background work (e.g. a shell or subagent) completes, the runtime starts a new turn with a
@@ -72,6 +81,5 @@ print(name, end="")
 PY
 )
 
-exec 9> "$STATE_DIRECTORY/sound.lock"
-flock --exclusive 9
-say "session $SESSION_NAME"
+# Speak in a detached process so that the turn does not wait for the speech to finish.
+setsid "${BASH_SOURCE[0]}" speak "$SESSION_NAME" < /dev/null >> "$STATE_DIRECTORY/sound.log" 2>&1 &

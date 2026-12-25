@@ -10,8 +10,7 @@
     "agentStop": [
       {
         "type": "command",
-        "bash": "\"${COPILOT_HOME:-$HOME/.copilot}/hooks/sound.sh\" stop",
-        "timeoutSec": 60
+        "bash": "\"${COPILOT_HOME:-$HOME/.copilot}/hooks/sound.sh\" stop"
       }
     ]
   }
