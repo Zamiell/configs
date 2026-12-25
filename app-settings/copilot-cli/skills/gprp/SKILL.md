@@ -12,4 +12,4 @@ bash -ic 'gprp <pull-request-url-1> <pull-request-url-2>'
 
 It blocks until every pull request is merged, which can take a long time, so wait for it to finish rather than re-running it. If it fails, fix the problem, push the fix, and run it again for the pull requests that were not merged.
 
-I have reviewed all of the pull request(s) that you have created and they look good. Use the "gprp" helper to automatically merge them. Then, continue with the remaining work.
+Now that you know what "gprp" does: I have reviewed the pull request(s) that you have created in your last turn and they look good. Use the "gprp" helper to automatically merge them. Then, continue with any remaining work.
