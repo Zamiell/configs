@@ -63,11 +63,16 @@ if [[ -n "$REPOSITORIES_DIR" ]]; then
 
   # By default, it is useful for shells to open in the repositories directory instead of the home
   # directory. (But only do this if the shell is interactive and we are starting in the home
-  # directory.)
+  # directory.) If a "home" repository exists, prefer that instead.
   if [[ $- == *i* ]] && [[ "$PWD" == "$HOME" ]]; then
-    # The directory was confirmed to exist above.
-    # shellcheck disable=SC2164
-    builtin cd "$REPOSITORIES_DIR"
+    if [[ -d "$REPOSITORIES_DIR/home" ]]; then
+      # shellcheck disable=SC2164
+      builtin cd "$REPOSITORIES_DIR/home"
+    else
+      # The directory was confirmed to exist above.
+      # shellcheck disable=SC2164
+      builtin cd "$REPOSITORIES_DIR"
+    fi
   fi
 fi
 
