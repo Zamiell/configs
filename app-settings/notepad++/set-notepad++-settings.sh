@@ -60,6 +60,8 @@ SETTINGS_PATH_DST="/mnt/c/Users/$USER/AppData/Roaming/Notepad++/shortcuts.xml"
 
 # Settings --> Shortcut Mapper --> Macros --> Trim Trailing Space and Save --> Ctrl+S
 # Settings --> Shortcut Mapper --> Main menu --> Save --> Alt+Shift+S
+# Settings --> Shortcut Mapper --> Main menu --> Print... --> Clear
+# Settings --> Shortcut Mapper --> Plugin commands --> Quick Open... (Explorer.dll) --> Ctrl+P
 python3 - "$SETTINGS_PATH_DST" > "$SETTINGS_PATH_SRC" << 'PY'
 import sys
 import xml.etree.ElementTree as ET
@@ -68,21 +70,36 @@ from pathlib import Path
 original = Path(sys.argv[1]).read_bytes()
 parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))
 root = ET.fromstring(original, parser=parser)
+changed = False
+
+
+def find_or_create(parent, tag, attributes):
+    global changed
+    path = f"./{tag}" + "".join(f"[@{name}='{value}']" for name, value in attributes.items())
+    element = parent.find(path)
+    if element is None:
+        element = ET.SubElement(parent, tag, attributes)
+        changed = True
+    return element
+
+
 macro = root.find("./Macros/Macro[@name='Trim Trailing Space and Save']")
 if macro is None:
     sys.exit("Error: The Trim Trailing Space and Save macro is missing from shortcuts.xml.")
 
-commands = root.find("InternalCommands")
-if commands is None:
-    commands = ET.SubElement(root, "InternalCommands")
-save = commands.find("./Shortcut[@id='41006']")
-changed = save is None
-if save is None:
-    save = ET.SubElement(commands, "Shortcut", id="41006")
+internal_commands = find_or_create(root, "InternalCommands", {})
+plugin_commands = find_or_create(root, "PluginCommands", {})
+save = find_or_create(internal_commands, "Shortcut", {"id": "41006"})
+print_ = find_or_create(internal_commands, "Shortcut", {"id": "41010"})
+quick_open = find_or_create(
+    plugin_commands, "PluginCommand", {"moduleName": "Explorer.dll", "internalID": "2"}
+)
 
 for element, attributes in (
     (macro, {"Ctrl": "yes", "Alt": "no", "Shift": "no", "Key": "83"}),
     (save, {"Ctrl": "no", "Alt": "yes", "Shift": "yes", "Key": "83"}),
+    (print_, {"Ctrl": "no", "Alt": "no", "Shift": "no", "Key": "0"}),
+    (quick_open, {"Ctrl": "yes", "Alt": "no", "Shift": "no", "Key": "80"}),
 ):
     for name, value in attributes.items():
         if element.get(name) != value:
