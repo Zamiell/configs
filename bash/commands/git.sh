@@ -1239,9 +1239,10 @@ gprp() (
 
   # Required reviewer policies are scoped to the repository rather than to the pull request, so
   # another invocation of this function (or "gprf") can re-enable them while we are waiting. Thus,
-  # we periodically disable them again for as long as they are blocking the pull request.
-  local reviewer_removal_interval_seconds=30
-  local last_reviewer_removal_seconds=-1
+  # we fail if they block the pull request for too long.
+  local required_reviewers_blocking_timeout_seconds=30
+  local required_reviewers_blocking_since_seconds=-1
+  local reviewers_removed="false"
   local completion_requested="false"
   local response
   local status
@@ -1306,7 +1307,7 @@ gprp() (
       return 1
     }
 
-    if [[ "$last_reviewer_removal_seconds" -eq -1 ]]; then
+    if [[ "$reviewers_removed" == "false" ]]; then
       repository=$(jq -er '.repository.name | select(type == "string" and length > 0)' <<< "$response")
 
       local has_approval
@@ -1353,16 +1354,20 @@ gprp() (
       trap 'exit 129' HUP
 
       bun run remove-all-reviewers-from-pull-request "$repository" "$pull_request_id"
-      last_reviewer_removal_seconds="$SECONDS"
+      reviewers_removed="true"
       echo "Waiting for pull request to merge: $pull_request_url"
     else
       local has_blocking_required_reviewer_policy
       has_blocking_required_reviewer_policy=$(jq -r 'any(.value[]; .configuration.isBlocking and .configuration.type.displayName == "Required reviewers" and .status != "approved" and .status != "notApplicable")' <<< "$policy_evaluations") || return 1
-      if [[ "$has_blocking_required_reviewer_policy" == "true" ]] \
-        && ((SECONDS - last_reviewer_removal_seconds >= reviewer_removal_interval_seconds)); then
-        echo "Required reviewer policies are blocking the pull request again, so removing reviewers again."
-        bun run remove-all-reviewers-from-pull-request "$repository" "$pull_request_id"
-        last_reviewer_removal_seconds="$SECONDS"
+      if [[ "$has_blocking_required_reviewer_policy" == "true" ]]; then
+        if [[ "$required_reviewers_blocking_since_seconds" -eq -1 ]]; then
+          required_reviewers_blocking_since_seconds="$SECONDS"
+        elif ((SECONDS - required_reviewers_blocking_since_seconds >= required_reviewers_blocking_timeout_seconds)); then
+          echo "Error: Required reviewer policies have been blocking the pull request for at least $required_reviewers_blocking_timeout_seconds seconds: $pull_request_url" >&2
+          return 1
+        fi
+      else
+        required_reviewers_blocking_since_seconds=-1
       fi
     fi
 
