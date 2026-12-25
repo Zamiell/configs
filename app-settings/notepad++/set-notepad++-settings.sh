@@ -8,6 +8,17 @@ SETTINGS_PATH_DST="/mnt/c/Users/$USER/AppData/Roaming/Notepad++/config.xml"
 SETTINGS_PATH_SRC=$(mktemp)
 trap 'rm -f "$SETTINGS_PATH_SRC"' EXIT
 
+update_settings_file() {
+  if cmp --silent "$SETTINGS_PATH_SRC" "$SETTINGS_PATH_DST"; then
+    echo "The \"$SETTINGS_PATH_DST\" file is already up to date."
+    return
+  fi
+
+  diff --unified --color=auto "$SETTINGS_PATH_DST" "$SETTINGS_PATH_SRC" || true
+  cp "$SETTINGS_PATH_SRC" "$SETTINGS_PATH_DST"
+  echo "Successfully updated: $SETTINGS_PATH_DST"
+}
+
 # Apply the following settings in order:
 # View --> Show Symbol --> Show Space and Tab
 # View --> Word Wrap
@@ -20,12 +31,7 @@ sed --regexp-extended \
   --expression 's/(<GUIConfig name="NewDocDefaultSettings" format=")[0-9](")/\12\2/g' \
   "$SETTINGS_PATH_DST" > "$SETTINGS_PATH_SRC"
 
-if cmp --silent "$SETTINGS_PATH_SRC" "$SETTINGS_PATH_DST"; then
-  echo "The \"$SETTINGS_PATH_DST\" file is already up to date."
-else
-  cp "$SETTINGS_PATH_SRC" "$SETTINGS_PATH_DST"
-  echo "Successfully updated: $SETTINGS_PATH_DST"
-fi
+update_settings_file
 
 SETTINGS_PATH_DST="/mnt/c/Users/$USER/AppData/Roaming/Notepad++/langs.xml"
 
@@ -48,12 +54,7 @@ tag = tag.replace(b">", b' tabSettings="130">')
 sys.stdout.buffer.write(contents[: match.start()] + tag + contents[match.end() :])
 PY
 
-if cmp --silent "$SETTINGS_PATH_SRC" "$SETTINGS_PATH_DST"; then
-  echo "The \"$SETTINGS_PATH_DST\" file is already up to date."
-else
-  cp "$SETTINGS_PATH_SRC" "$SETTINGS_PATH_DST"
-  echo "Successfully updated: $SETTINGS_PATH_DST"
-fi
+update_settings_file
 
 SETTINGS_PATH_DST="/mnt/c/Users/$USER/AppData/Roaming/Notepad++/shortcuts.xml"
 
@@ -94,10 +95,4 @@ else:
     sys.stdout.buffer.write(original)
 PY
 
-if cmp --silent "$SETTINGS_PATH_SRC" "$SETTINGS_PATH_DST"; then
-  echo "The \"$SETTINGS_PATH_DST\" file is already up to date."
-  exit
-fi
-
-cp "$SETTINGS_PATH_SRC" "$SETTINGS_PATH_DST"
-echo "Successfully updated: $SETTINGS_PATH_DST"
+update_settings_file
