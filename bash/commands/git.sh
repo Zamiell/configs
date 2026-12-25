@@ -1228,21 +1228,37 @@ gprp() (
 
   assert-jq-installed
 
-  local access_token
-  access_token=$(get-azure-devops-entra-id-access-token)
   local scripts_path
   scripts_path=$(get-infrastructure-typescript-scripts-path)
   builtin cd "$scripts_path"
 
   local azdo_api_url
   azdo_api_url=$(get-azure-devops-pull-request-api-url "$host" "$organization" "$project" "$repository" "$pull_request_id")
+  local project_url
+  project_url=$(get-azure-devops-project-url "$host" "$organization" "$project")
 
-  local reviewers_disabled="false"
+  # Required reviewer policies are scoped to the repository rather than to the pull request, so
+  # another invocation of this function (or "gprf") can re-enable them while we are waiting. Thus,
+  # we periodically disable them again for as long as they are blocking the pull request.
+  local reviewer_removal_interval_seconds=30
+  local last_reviewer_removal_seconds=-1
   local completion_requested="false"
   local response
   local status
   local merge_status
+  local project_id
+  local policy_evaluations
+  # Entra ID access tokens expire after roughly an hour, so we refresh it well before then.
+  local access_token_refresh_interval_seconds=1800
+  local access_token
+  local access_token_seconds=-1
   while true; do
+    if [[ "$access_token_seconds" -eq -1 ]] \
+      || ((SECONDS - access_token_seconds >= access_token_refresh_interval_seconds)); then
+      access_token=$(get-azure-devops-entra-id-access-token)
+      access_token_seconds="$SECONDS"
+    fi
+
     response=$(get-azure-devops-pull-request-response "$host" "$organization" "$project" "$repository" "$pull_request_id")
 
     if ! status=$(jq -er '.status | select(type == "string" and length > 0)' <<< "$response") \
@@ -1272,7 +1288,25 @@ gprp() (
       return 1
     fi
 
-    if [[ "$reviewers_disabled" == "false" ]]; then
+    if ! project_id=$(jq -er '.repository.project.id | select(type == "string" and length > 0)' <<< "$response"); then
+      echo "Error: Failed to get the project ID of pull request: $pull_request_url" >&2
+      return 1
+    fi
+
+    local policy_evaluations_api_url="$project_url/_apis/policy/evaluations?artifactId=vstfs:///CodeReview/CodeReviewId/$project_id/$pull_request_id&\$top=1000&api-version=7.0-preview.1"
+    policy_evaluations=$(curl \
+      --silent \
+      --fail \
+      --show-error \
+      --connect-timeout 10 \
+      --max-time 60 \
+      --header "Authorization: Bearer $access_token" \
+      "$policy_evaluations_api_url") || {
+      echo "Error: Failed to read policy evaluations of pull request: $pull_request_url" >&2
+      return 1
+    }
+
+    if [[ "$last_reviewer_removal_seconds" -eq -1 ]]; then
       repository=$(jq -er '.repository.name | select(type == "string" and length > 0)' <<< "$response")
 
       local has_approval
@@ -1319,35 +1353,22 @@ gprp() (
       trap 'exit 129' HUP
 
       bun run remove-all-reviewers-from-pull-request "$repository" "$pull_request_id"
-      reviewers_disabled="true"
+      last_reviewer_removal_seconds="$SECONDS"
       echo "Waiting for pull request to merge: $pull_request_url"
+    else
+      local has_blocking_required_reviewer_policy
+      has_blocking_required_reviewer_policy=$(jq -r 'any(.value[]; .configuration.isBlocking and .configuration.type.displayName == "Required reviewers" and .status != "approved" and .status != "notApplicable")' <<< "$policy_evaluations") || return 1
+      if [[ "$has_blocking_required_reviewer_policy" == "true" ]] \
+        && ((SECONDS - last_reviewer_removal_seconds >= reviewer_removal_interval_seconds)); then
+        echo "Required reviewer policies are blocking the pull request again, so removing reviewers again."
+        bun run remove-all-reviewers-from-pull-request "$repository" "$pull_request_id"
+        last_reviewer_removal_seconds="$SECONDS"
+      fi
     fi
 
     local auto_complete_enabled
     auto_complete_enabled=$(jq -r '.autoCompleteSetBy != null' <<< "$response")
     if [[ "$auto_complete_enabled" == "false" && "$completion_requested" == "false" && "$merge_status" == "succeeded" ]]; then
-      local project_id
-      if ! project_id=$(jq -er '.repository.project.id | select(type == "string" and length > 0)' <<< "$response"); then
-        echo "Error: Failed to get the project ID of pull request: $pull_request_url" >&2
-        return 1
-      fi
-
-      local project_url
-      project_url=$(get-azure-devops-project-url "$host" "$organization" "$project")
-      local policy_evaluations_api_url="$project_url/_apis/policy/evaluations?artifactId=vstfs:///CodeReview/CodeReviewId/$project_id/$pull_request_id&api-version=7.0-preview.1"
-      local policy_evaluations
-      policy_evaluations=$(curl \
-        --silent \
-        --fail \
-        --show-error \
-        --connect-timeout 10 \
-        --max-time 60 \
-        --header "Authorization: Bearer $access_token" \
-        "$policy_evaluations_api_url") || {
-        echo "Error: Failed to read policy evaluations of pull request: $pull_request_url" >&2
-        return 1
-      }
-
       local blocking_policies_passed
       blocking_policies_passed=$(jq -r 'all(.value[] | select(.configuration.isBlocking); .status == "approved" or .status == "notApplicable")' <<< "$policy_evaluations") || return 1
       if [[ "$blocking_policies_passed" == "true" ]]; then
