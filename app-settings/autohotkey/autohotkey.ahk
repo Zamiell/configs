@@ -49,6 +49,12 @@ RCtrl & RWin::{
   Send("{Enter}")
 }
 
+^+!3::{
+  Send("Is there anything left to do in this GitHub Copilot CLI session?")
+  Sleep(500)
+  Send("{Enter}")
+}
+
 ^+!n::{
   Send("Hello{!} Please read the following link: https://nohello.net/en/{Enter}")
 }
