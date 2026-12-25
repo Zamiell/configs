@@ -99,3 +99,18 @@ else
   install --mode=755 "$TIMING_SCRIPT_PATH_SRC" "$TIMING_SCRIPT_PATH_DST"
   echo "Successfully updated: $TIMING_SCRIPT_PATH_DST"
 fi
+
+# Third, handle the skills.
+for SKILL_PATH_SRC in "$DIR"/skills/*/SKILL.md; do
+  SKILL_NAME=$(basename "$(dirname "$SKILL_PATH_SRC")")
+  SKILL_PATH_DST="$HOME/.copilot/skills/$SKILL_NAME/SKILL.md"
+
+  if [[ -f "$SKILL_PATH_DST" ]] && cmp --silent "$SKILL_PATH_SRC" "$SKILL_PATH_DST"; then
+    echo-already-up-to-date "$SKILL_PATH_DST"
+  else
+    show-diff "$SKILL_PATH_SRC" "$SKILL_PATH_DST"
+    mkdir -p "$(dirname "$SKILL_PATH_DST")"
+    cp "$SKILL_PATH_SRC" "$SKILL_PATH_DST"
+    echo "Successfully updated: $SKILL_PATH_DST"
+  fi
+done
