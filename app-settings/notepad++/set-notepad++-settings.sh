@@ -9,12 +9,16 @@ SETTINGS_PATH_SRC=$(mktemp)
 trap 'rm -f "$SETTINGS_PATH_SRC"' EXIT
 
 update_settings_file() {
+  local encoding="${1:-UTF-8}"
+
   if cmp --silent "$SETTINGS_PATH_SRC" "$SETTINGS_PATH_DST"; then
     echo "The \"$SETTINGS_PATH_DST\" file is already up to date."
     return
   fi
 
-  diff --unified --color=auto "$SETTINGS_PATH_DST" "$SETTINGS_PATH_SRC" || true
+  diff --unified --color=auto --label "$SETTINGS_PATH_DST" --label "$SETTINGS_PATH_DST" \
+    <(iconv --from-code="$encoding" --to-code=UTF-8 "$SETTINGS_PATH_DST") \
+    <(iconv --from-code="$encoding" --to-code=UTF-8 "$SETTINGS_PATH_SRC") || true
   cp "$SETTINGS_PATH_SRC" "$SETTINGS_PATH_DST"
   echo "Successfully updated: $SETTINGS_PATH_DST"
 }
@@ -113,3 +117,55 @@ else:
 PY
 
 update_settings_file
+
+SETTINGS_PATH_DST="/mnt/c/Users/$USER/AppData/Roaming/Notepad++/plugins/config/Explorer.ini"
+
+# Plugins --> Explorer --> Toggle Workspace Mode --> On
+# Explorer panel --> Workspace --> C:\Repositories\notes
+python3 - "$SETTINGS_PATH_DST" > "$SETTINGS_PATH_SRC" << 'PY'
+import re
+import sys
+from pathlib import Path
+
+original = Path(sys.argv[1]).read_bytes()
+text = original.decode("utf-16")
+sections = []
+for line in text.rstrip("\r\n").split("\r\n"):
+    section_match = re.fullmatch(r"\[(.*)\]", line)
+    if section_match is not None:
+        sections.append((section_match.group(1), []))
+    elif sections:
+        sections[-1][1].append(line)
+    elif line:
+        sys.exit(f"Error: Found a setting outside of a section in {sys.argv[1]}: {line}")
+
+
+def get_section_lines(name):
+    for section_name, lines in sections:
+        if section_name.lower() == name.lower():
+            return lines
+    sections.append((name, []))
+    return sections[-1][1]
+
+
+explorer = get_section_lines("Explorer")
+key = "ShowWorkspaceMode"
+setting = f"{key}=1"
+for i, line in enumerate(explorer):
+    if line.partition("=")[0].lower() == key.lower():
+        explorer[i] = setting
+        break
+else:
+    explorer.append(setting)
+
+workspace_folders = get_section_lines("WorkspaceFolders")
+workspace_folders[:] = ["0=C:\\Repositories\\notes"]
+
+new_text = "".join(f"[{name}]\r\n" + "".join(f"{line}\r\n" for line in lines) for name, lines in sections)
+if new_text == text:
+    sys.stdout.buffer.write(original)
+else:
+    sys.stdout.buffer.write(new_text.encode("utf-16"))
+PY
+
+update_settings_file UTF-16
