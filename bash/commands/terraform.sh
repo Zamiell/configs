@@ -145,15 +145,12 @@ alias ti="terraform init"
 tib() (
   set -euo pipefail # Exit on errors and undefined variables.
 
-  local personal_access_token
-  personal_access_token=$(get-azure-devops-personal-access-token "azure-devops")
-
-  local encoded_credentials
-  encoded_credentials=$(printf ":%s" "$personal_access_token" | base64 | tr -d "\n")
+  local access_token
+  access_token=$(get-azure-devops-entra-id-access-token)
 
   local git_config_index="${GIT_CONFIG_COUNT:-0}"
   export "GIT_CONFIG_KEY_${git_config_index}=http.https://dev.azure.com/.extraHeader"
-  export "GIT_CONFIG_VALUE_${git_config_index}=Authorization: Basic $encoded_credentials"
+  export "GIT_CONFIG_VALUE_${git_config_index}=Authorization: Bearer $access_token"
   export GIT_CONFIG_COUNT=$((git_config_index + 1))
   export GIT_TERMINAL_PROMPT=0
 

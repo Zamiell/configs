@@ -995,8 +995,8 @@ gpr() (
   local azdo_api_url
   azdo_api_url=$(get-azure-devops-pull-requests-api-url "$host" "$organization" "$project" "$repository")
 
-  local personal_access_token
-  personal_access_token=$(get-azure-devops-personal-access-token "$host")
+  local access_token
+  access_token=$(get-azure-devops-entra-id-access-token)
 
   local api_response_check
   api_response_check=$(get-azure-devops-active-pull-request-response-for-current-branch)
@@ -1071,7 +1071,7 @@ gpr() (
     --show-error \
     --location \
     --output "$response_body" \
-    --user ":$personal_access_token" \
+    --header "Authorization: Bearer $access_token" \
     --header "Content-Type: application/json" \
     --data "$json_payload" \
     "$azdo_api_url" || {

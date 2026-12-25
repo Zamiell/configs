@@ -248,8 +248,8 @@ get-azure-devops-active-pull-request-response-for-current-branch() (
   read -r host organization project repository <<< "$(get-git-remote-details)"
   assert-azure-devops-host "$host"
 
-  local personal_access_token
-  personal_access_token=$(get-azure-devops-personal-access-token "$host")
+  local access_token
+  access_token=$(get-azure-devops-entra-id-access-token)
 
   local azdo_api_url
   azdo_api_url=$(get-azure-devops-pull-requests-api-url "$host" "$organization" "$project" "$repository")
@@ -260,7 +260,7 @@ get-azure-devops-active-pull-request-response-for-current-branch() (
     --fail \
     --show-error \
     --location \
-    --user ":$personal_access_token" \
+    --header "Authorization: Bearer $access_token" \
     "$azdo_api_url_check" || {
     local err="$?"
     echo "curl failed on URL: $azdo_api_url_check" >&2
@@ -308,28 +308,6 @@ get-azure-devops-entra-id-access-token() (
     echo "Error: Failed to get an Entra ID access token for Azure DevOps. Run \"AZURE_CONFIG_DIR=$azure_config_dir az login\" and try again." >&2
     return 1
   }
-)
-
-get-azure-devops-personal-access-token() (
-  set -euo pipefail # Exit on errors and undefined variables.
-
-  if [[ -z "${1:-}" ]]; then
-    echo "Error: The host is required. Usage: ${FUNCNAME[0]} <host>" >&2
-    return 1
-  fi
-  local host="$1"
-
-  if [[ "$host" == "azure-devops" ]]; then
-    if [[ -z "${AZDO_PERSONAL_ACCESS_TOKEN:-}" ]]; then
-      echo "Error: The \"AZDO_PERSONAL_ACCESS_TOKEN\" environment variable is not set." >&2
-      return 1
-    fi
-
-    echo "$AZDO_PERSONAL_ACCESS_TOKEN"
-  else
-    echo "Error: The Azure DevOps host is invalid: $host" >&2
-    return 1
-  fi
 )
 
 get-azure-devops-project-url() (
