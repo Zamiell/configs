@@ -1228,8 +1228,8 @@ gprp() (
 
   assert-jq-installed
 
-  local personal_access_token
-  personal_access_token=$(get-azure-devops-personal-access-token "$host")
+  local access_token
+  access_token=$(get-azure-devops-entra-id-access-token)
   local scripts_path
   scripts_path=$(get-infrastructure-typescript-scripts-path)
   builtin cd "$scripts_path"
@@ -1293,7 +1293,7 @@ gprp() (
           --max-time 60 \
           --request POST \
           --output /dev/null \
-          --user ":$personal_access_token" \
+          --header "Authorization: Bearer $access_token" \
           --header "Content-Type: application/json" \
           --data "$comment_payload" \
           "$comment_api_url" || {
@@ -1342,7 +1342,7 @@ gprp() (
         --show-error \
         --connect-timeout 10 \
         --max-time 60 \
-        --user ":$personal_access_token" \
+        --header "Authorization: Bearer $access_token" \
         "$policy_evaluations_api_url") || {
         echo "Error: Failed to read policy evaluations of pull request: $pull_request_url" >&2
         return 1
@@ -1363,7 +1363,7 @@ gprp() (
           --max-time 60 \
           --request PATCH \
           --output /dev/null \
-          --user ":$personal_access_token" \
+          --header "Authorization: Bearer $access_token" \
           --header "Content-Type: application/json" \
           --data "$complete_payload" \
           "$azdo_api_url" || {

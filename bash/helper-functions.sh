@@ -285,6 +285,31 @@ get-azure-devops-domain() (
   fi
 )
 
+get-azure-devops-entra-id-access-token() (
+  set -euo pipefail # Exit on errors and undefined variables.
+
+  if ! command -v az > /dev/null; then
+    echo "Error: The Azure CLI (\"az\") is not installed." >&2
+    return 1
+  fi
+
+  local azure_config_dir="$HOME/.azure-azdo"
+  if [[ ! -d "$azure_config_dir" ]]; then
+    azure_config_dir="${AZURE_CONFIG_DIR:-$HOME/.azure}"
+  fi
+
+  # This is the well-known application ID of the Azure DevOps resource.
+  local azure_devops_resource_id="499b84ac-1321-427f-aa17-267ca6975798"
+
+  AZURE_CONFIG_DIR="$azure_config_dir" az account get-access-token \
+    --resource "$azure_devops_resource_id" \
+    --query accessToken \
+    --output tsv || {
+    echo "Error: Failed to get an Entra ID access token for Azure DevOps. Run \"AZURE_CONFIG_DIR=$azure_config_dir az login\" and try again." >&2
+    return 1
+  }
+)
+
 get-azure-devops-personal-access-token() (
   set -euo pipefail # Exit on errors and undefined variables.
 
@@ -360,10 +385,9 @@ get-azure-devops-pull-request-response() (
     echo "Error: Exactly five arguments are required. Usage: ${FUNCNAME[0]} <host> <organization> <project> <repository> <pull-request-id>" >&2
     return 1
   fi
-  local host="$1"
 
-  local personal_access_token
-  personal_access_token=$(get-azure-devops-personal-access-token "$host")
+  local access_token
+  access_token=$(get-azure-devops-entra-id-access-token)
 
   local azdo_api_url
   azdo_api_url=$(get-azure-devops-pull-request-api-url "$@")
@@ -374,7 +398,7 @@ get-azure-devops-pull-request-response() (
     --show-error \
     --connect-timeout 10 \
     --max-time 60 \
-    --user ":$personal_access_token" \
+    --header "Authorization: Bearer $access_token" \
     "$azdo_api_url" || {
     echo "Error: Failed to read pull request: $azdo_api_url" >&2
     return 1
