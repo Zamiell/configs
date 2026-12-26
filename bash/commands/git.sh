@@ -1237,11 +1237,15 @@ gprp() (
   local project_url
   project_url=$(get-azure-devops-project-url "$host" "$organization" "$project")
 
-  # Required reviewer policies are scoped to the repository rather than to the pull request, so
+  # Reviewer removal only disables the policies that already have an evaluation on the pull
+  # request, and Azure DevOps adds evaluations for recently re-enabled policies lazily. Also,
+  # required reviewer policies are scoped to the repository rather than to the pull request, so
   # another invocation of this function (or "gprf") can re-enable them while we are waiting. Thus,
-  # we fail if they block the pull request for too long.
+  # we remove reviewers again if they block the pull request for too long, and eventually give up.
   local required_reviewers_blocking_timeout_seconds=30
   local required_reviewers_blocking_since_seconds=-1
+  local max_reviewer_removal_attempts=3
+  local reviewer_removal_attempts=1
   local reviewers_removed="false"
   local completion_requested="false"
   local response
@@ -1363,8 +1367,14 @@ gprp() (
         if [[ "$required_reviewers_blocking_since_seconds" -eq -1 ]]; then
           required_reviewers_blocking_since_seconds="$SECONDS"
         elif ((SECONDS - required_reviewers_blocking_since_seconds >= required_reviewers_blocking_timeout_seconds)); then
-          echo "Error: Required reviewer policies have been blocking the pull request for at least $required_reviewers_blocking_timeout_seconds seconds: $pull_request_url" >&2
-          return 1
+          if ((reviewer_removal_attempts >= max_reviewer_removal_attempts)); then
+            echo "Error: Required reviewer policies kept blocking the pull request after $reviewer_removal_attempts reviewer removal attempts: $pull_request_url" >&2
+            return 1
+          fi
+          echo "Required reviewer policies are still blocking the pull request, so removing reviewers again: $pull_request_url"
+          bun run remove-all-reviewers-from-pull-request "$repository" "$pull_request_id"
+          reviewer_removal_attempts=$((reviewer_removal_attempts + 1))
+          required_reviewers_blocking_since_seconds=-1
         fi
       else
         required_reviewers_blocking_since_seconds=-1
