@@ -1242,7 +1242,7 @@ gprp() (
   # required reviewer policies are scoped to the repository rather than to the pull request, so
   # another invocation of this function (or "gprf") can re-enable them while we are waiting. Thus,
   # we remove reviewers again if they block the pull request for too long, and eventually give up.
-  local required_reviewers_blocking_timeout_seconds=30
+  local required_reviewers_blocking_timeout_seconds=5
   local required_reviewers_blocking_since_seconds=-1
   local max_reviewer_removal_attempts=3
   local reviewer_removal_attempts=1
