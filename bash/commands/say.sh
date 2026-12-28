@@ -8,8 +8,16 @@ if ! is-mac-os; then
       return 1
     fi
 
+    local max_length=100
+    local text
+    text=$(printf '%s' "$*" | tr --squeeze-repeats '[:space:]' ' ')
+    if ((${#text} > max_length)); then
+      text="${text:0:max_length}"
+      text="${text% *}"
+    fi
+
     # shellcheck disable=SC2016
-    printf '%s' "$*" | "$WINDOWS_POWERSHELL_PATH" -NoProfile -Command '
+    printf '%s' "$text" | "$WINDOWS_POWERSHELL_PATH" -NoProfile -Command '
       $ErrorActionPreference = "Stop"
       [Console]::InputEncoding = [System.Text.Encoding]::UTF8
       Add-Type -AssemblyName System.Speech
