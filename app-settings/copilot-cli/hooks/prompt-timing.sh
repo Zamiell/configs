@@ -5,6 +5,7 @@ set -euo pipefail # Exit on errors and undefined variables.
 INPUT=$(cat)
 if [[ "$1" == "display" ]]; then
   SESSION_ID=$(jq --raw-output ".session_id" <<< "$INPUT")
+  SESSION_NAME=$(jq --raw-output '.session_name // empty' <<< "$INPUT" | tr -d '[:cntrl:]')
   TIMESTAMP=$(date +%s%3N)
 else
   # Subagents fire the same hooks as the main agent, but with an "agentId" field.
@@ -52,7 +53,8 @@ case "$1" in
       REMAINING_SECONDS=$((ELAPSED_SECONDS % 60))
 
       if [[ "$1" == "display" ]]; then
-        printf "Prompt: %dm %02ds\n" "$ELAPSED_MINUTES" "$REMAINING_SECONDS"
+        printf "%s%sPrompt: %dm %02ds\n" "$SESSION_NAME" "${SESSION_NAME:+ | }" \
+          "$ELAPSED_MINUTES" "$REMAINING_SECONDS"
         exit 0
       fi
 
@@ -67,6 +69,8 @@ case "$1" in
 
     if [[ "$1" == "stop" ]]; then
       printf "{}\n"
+    elif [[ -n "$SESSION_NAME" ]]; then
+      printf "%s\n" "$SESSION_NAME"
     fi
     ;;
   *)
