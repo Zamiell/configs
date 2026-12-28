@@ -20,7 +20,12 @@ install --directory --mode=700 "$STATE_DIRECTORY"
 if [[ "${1:-}" == "speak" ]]; then
   exec 9> "$STATE_DIRECTORY/sound.lock"
   flock --exclusive 9
-  say "session $2"
+
+  # The speech runs in a Windows process that outlives this script unless the whole process group
+  # is killed. This script is a process group leader because it is started with "setsid".
+  trap 'trap - TERM; kill -- -$$' TERM
+  say "session $2" &
+  wait $!
   exit 0
 fi
 
