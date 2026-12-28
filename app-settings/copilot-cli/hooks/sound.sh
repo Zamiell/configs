@@ -82,9 +82,18 @@ name = workspace.get("name")
 if not isinstance(name, str) or not name.strip():
     sys.exit("Error: Copilot session name is missing or empty.")
 
+# Non-interactive sessions are not given a title, so their name is the raw prompt.
+is_raw_prompt = "\n" in name or len(name) > 80
+if workspace.get("user_named") != "true" and is_raw_prompt:
+    sys.exit(0)
+
 print(name, end="")
 PY
 )
+
+if [[ -z "$SESSION_NAME" ]]; then
+  exit 0
+fi
 
 # Speak in a detached process so that the turn does not wait for the speech to finish.
 setsid "${BASH_SOURCE[0]}" speak "$SESSION_NAME" < /dev/null >> "$STATE_DIRECTORY/sound.log" 2>&1 &
