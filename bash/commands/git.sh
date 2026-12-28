@@ -1228,31 +1228,28 @@ gprp() (
 
   assert-jq-installed
 
-  local scripts_path
-  scripts_path=$(get-infrastructure-typescript-scripts-path)
-  builtin cd "$scripts_path"
-
   local azdo_api_url
   azdo_api_url=$(get-azure-devops-pull-request-api-url "$host" "$organization" "$project" "$repository" "$pull_request_id")
   local project_url
   project_url=$(get-azure-devops-project-url "$host" "$organization" "$project")
 
-  # Reviewer removal only disables the policies that already have an evaluation on the pull
-  # request, and Azure DevOps adds evaluations for recently re-enabled policies lazily. Also,
-  # required reviewer policies are scoped to the repository rather than to the pull request, so
-  # another invocation of this function (or "gprf") can re-enable them while we are waiting. Thus,
-  # we remove reviewers again if they block the pull request for too long, and eventually give up.
-  local required_reviewers_blocking_timeout_seconds=5
-  local required_reviewers_blocking_since_seconds=-1
-  local max_reviewer_removal_attempts=3
-  local reviewer_removal_attempts=1
-  local reviewers_removed="false"
+  # We complete the pull request with a native policy override, which bypasses every policy. Thus,
+  # we wait for all of the other blocking policies to pass before bypassing the reviewer policies.
+  # The minion bot tracks the bypass so that a peer can reconcile it later with "/approve".
+  local required_reviewers_policy_type_id="fd2167ab-b0be-447a-8ec8-39368250530e"
+  local minimum_number_of_reviewers_policy_type_id="fa4e907d-c16b-4a4c-9dfa-4906e5d171dd"
+  local bypass_reason="Bypassed the reviewer policies with gprp."
   local completion_requested="false"
+  local waiting_message_shown="false"
   local response
   local status
   local merge_status
   local project_id
   local policy_evaluations
+  local policies_summary
+  local rejected_policies
+  local blocking_policies_passed
+  local non_reviewer_blocking_policies_passed
   # Entra ID access tokens expire after roughly an hour, so we refresh it well before then.
   local access_token_refresh_interval_seconds=1800
   local access_token
@@ -1311,101 +1308,77 @@ gprp() (
       return 1
     }
 
-    if [[ "$reviewers_removed" == "false" ]]; then
-      repository=$(jq -er '.repository.name | select(type == "string" and length > 0)' <<< "$response")
+    policies_summary=$(jq -c \
+      --arg required_reviewers "$required_reviewers_policy_type_id" \
+      --arg minimum_number_of_reviewers "$minimum_number_of_reviewers_policy_type_id" \
+      '
+        [.value[] | select(.configuration.isBlocking)] as $blocking
+        | [$blocking[] | select(.configuration.type.id != $required_reviewers and .configuration.type.id != $minimum_number_of_reviewers)] as $non_reviewer
+        | {
+            all_passed: all($blocking[]; .status == "approved" or .status == "notApplicable"),
+            non_reviewer_passed: all($non_reviewer[]; .status == "approved" or .status == "notApplicable"),
+            rejected: [$non_reviewer[] | select(.status == "rejected") | (.configuration.settings.statusName // .configuration.settings.displayName // .configuration.type.displayName)] | join(", ")
+          }
+      ' <<< "$policy_evaluations") || return 1
+    blocking_policies_passed=$(jq -r '.all_passed' <<< "$policies_summary")
+    non_reviewer_blocking_policies_passed=$(jq -r '.non_reviewer_passed' <<< "$policies_summary")
+    rejected_policies=$(jq -r '.rejected' <<< "$policies_summary")
 
-      local has_approval
-      # Azure DevOps uses 5 for "approved with suggestions" and 10 for "approved".
-      has_approval=$(jq -r 'any(.reviewers[]; .vote == 5 or .vote == 10)' <<< "$response") || return 1
-      if [[ "$has_approval" == "false" ]]; then
-        local comment_api_url="${azdo_api_url%%\?*}/threads?${azdo_api_url#*\?}"
-        local comment_payload
-        comment_payload=$(jq --null-input \
-          --arg content "minion approve this" \
-          '{comments: [{parentCommentId: 0, content: $content, commentType: 1}], status: 2}')
-
-        curl \
-          --silent \
-          --fail \
-          --show-error \
-          --connect-timeout 10 \
-          --max-time 60 \
-          --request POST \
-          --output /dev/null \
-          --header "Authorization: Bearer $access_token" \
-          --header "Content-Type: application/json" \
-          --data "$comment_payload" \
-          "$comment_api_url" || {
-          echo "Error: Failed to post approval comment on pull request: $pull_request_url" >&2
-          return 1
-        }
-      fi
-
-      # Capture the repository in case removal fails and Bash unwinds local variables before EXIT.
-      local restore_command
-      printf -v restore_command 'exit_status=$?; repository=%q\n' "$repository"
-      trap "$restore_command"'
-        trap - EXIT
-        echo "Re-enabling required reviewer policies for $repository..."
-        if ! bun run set-auto-reviewers-required "$repository"; then
-          echo "Error: Failed to restore reviewer policies. Run gprf from the \"$repository\" repository to retry." >&2
-          exit_status=1
-        fi
-        exit "$exit_status"
-      ' EXIT
-      trap 'exit 130' INT
-      trap 'exit 143' TERM
-      trap 'exit 129' HUP
-
-      bun run remove-all-reviewers-from-pull-request "$repository" "$pull_request_id"
-      reviewers_removed="true"
-      echo "Waiting for pull request to merge: $pull_request_url"
-    else
-      local has_blocking_required_reviewer_policy
-      has_blocking_required_reviewer_policy=$(jq -r 'any(.value[]; .configuration.isBlocking and .configuration.type.displayName == "Required reviewers" and .status != "approved" and .status != "notApplicable")' <<< "$policy_evaluations") || return 1
-      if [[ "$has_blocking_required_reviewer_policy" == "true" ]]; then
-        if [[ "$required_reviewers_blocking_since_seconds" -eq -1 ]]; then
-          required_reviewers_blocking_since_seconds="$SECONDS"
-        elif ((SECONDS - required_reviewers_blocking_since_seconds >= required_reviewers_blocking_timeout_seconds)); then
-          if ((reviewer_removal_attempts >= max_reviewer_removal_attempts)); then
-            echo "Error: Required reviewer policies kept blocking the pull request after $reviewer_removal_attempts reviewer removal attempts: $pull_request_url" >&2
-            return 1
-          fi
-          echo "Required reviewer policies are still blocking the pull request, so removing reviewers again: $pull_request_url"
-          bun run remove-all-reviewers-from-pull-request "$repository" "$pull_request_id"
-          reviewer_removal_attempts=$((reviewer_removal_attempts + 1))
-          required_reviewers_blocking_since_seconds=-1
-        fi
-      else
-        required_reviewers_blocking_since_seconds=-1
-      fi
+    if [[ -n "$rejected_policies" ]]; then
+      echo "Error: Blocking policies rejected the pull request ($rejected_policies): $pull_request_url" >&2
+      return 1
     fi
 
-    local auto_complete_enabled
-    auto_complete_enabled=$(jq -r '.autoCompleteSetBy != null' <<< "$response")
-    if [[ "$auto_complete_enabled" == "false" && "$completion_requested" == "false" && "$merge_status" == "succeeded" ]]; then
-      local blocking_policies_passed
-      blocking_policies_passed=$(jq -r 'all(.value[] | select(.configuration.isBlocking); .status == "approved" or .status == "notApplicable")' <<< "$policy_evaluations") || return 1
-      if [[ "$blocking_policies_passed" == "true" ]]; then
-        local complete_payload
-        complete_payload=$(jq '{status: "completed", lastMergeSourceCommit: .lastMergeSourceCommit, completionOptions: (.completionOptions // {})}' <<< "$response")
+    local rejecting_reviewers
+    # Azure DevOps uses -10 for "rejected".
+    rejecting_reviewers=$(jq -r '[.reviewers[]? | select(.vote == -10) | .displayName] | join(", ")' <<< "$response") || return 1
+    if [[ -n "$rejecting_reviewers" ]]; then
+      echo "Error: Reviewers rejected the pull request ($rejecting_reviewers): $pull_request_url" >&2
+      return 1
+    fi
 
+    if [[ "$waiting_message_shown" == "false" ]]; then
+      echo "Waiting for pull request to merge: $pull_request_url"
+      waiting_message_shown="true"
+    fi
+
+    if [[ "$completion_requested" == "false" && "$merge_status" == "succeeded" && "$non_reviewer_blocking_policies_passed" == "true" ]]; then
+      local auto_complete_enabled
+      auto_complete_enabled=$(jq -r '.autoCompleteSetBy != null' <<< "$response")
+
+      local complete_payload=""
+      if [[ "$blocking_policies_passed" == "false" ]]; then
+        echo "Bypassing the reviewer policies and completing pull request: $pull_request_url"
+        complete_payload=$(jq --arg bypass_reason "$bypass_reason" \
+          '{status: "completed", lastMergeSourceCommit: .lastMergeSourceCommit, completionOptions: ((.completionOptions // {}) + {bypassPolicy: true, bypassReason: $bypass_reason})}' \
+          <<< "$response")
+      elif [[ "$auto_complete_enabled" == "false" ]]; then
         echo "Auto-complete is not enabled, so manually completing pull request: $pull_request_url"
-        curl \
+        complete_payload=$(jq '{status: "completed", lastMergeSourceCommit: .lastMergeSourceCommit, completionOptions: (.completionOptions // {})}' <<< "$response")
+      fi
+
+      if [[ -n "$complete_payload" ]]; then
+        local complete_response
+        complete_response=$(curl \
           --silent \
-          --fail \
           --show-error \
           --connect-timeout 10 \
           --max-time 60 \
           --request PATCH \
-          --output /dev/null \
+          --write-out '\n%{http_code}' \
           --header "Authorization: Bearer $access_token" \
           --header "Content-Type: application/json" \
           --data "$complete_payload" \
-          "$azdo_api_url" || {
+          "$azdo_api_url") || {
           echo "Error: Failed to complete pull request: $pull_request_url" >&2
           return 1
         }
+        local complete_http_code="${complete_response##*$'\n'}"
+        if [[ "$complete_http_code" != 2* ]]; then
+          echo "Error: Failed to complete pull request (HTTP $complete_http_code): $pull_request_url" >&2
+          jq -r '.message // empty' <<< "${complete_response%$'\n'*}" >&2 || true
+          return 1
+        fi
         completion_requested="true"
       fi
     fi
