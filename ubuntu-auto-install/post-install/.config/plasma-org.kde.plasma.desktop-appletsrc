@@ -71,7 +71,7 @@ popupWidth=651
 
 [Containments][2][Applets][3][Configuration][General]
 favoritesPortedToKAstats=true
-icon=/home/jnesta/.config/windows10.png
+icon={{HOME}}/.config/windows10.png
 
 [Containments][2][Applets][3][Configuration][Shortcuts]
 global=Alt+F1

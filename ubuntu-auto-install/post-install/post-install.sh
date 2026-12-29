@@ -208,7 +208,7 @@ sudo apt-get install -qq --yes kde-plasma-desktop
 
 # Copy the Simple Desktop Display Manager (SDDM) config. (SDDM is the login manager.)
 # (This handles automatic login.)
-sudo cp "$CONFIGS_PATH/ubuntu-auto-install/post-install/etc/sddm.conf" /etc/
+sed "s|{{USER}}|$USER|g" "$CONFIGS_PATH/ubuntu-auto-install/post-install/etc/sddm.conf" | sudo tee /etc/sddm.conf > /dev/null
 
 # Disable Bluetooth. (This will automatically remove the Bluetooth icon from the system tray.)
 sudo systemctl disable bluetooth.service
@@ -249,7 +249,7 @@ if [[ -s "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" ]]; then
   # groupings can change. Thus, we revert to setting things up in the way that we want and then
   # backing up the configuration file.
   cp "$CONFIGS_PATH/ubuntu-auto-install/post-install/.config/windows10.png" "$HOME/.config/"
-  cp "$CONFIGS_PATH/ubuntu-auto-install/post-install/.config/plasma-org.kde.plasma.desktop-appletsrc" "$HOME/.config/"
+  sed "s|{{HOME}}|$HOME|g" "$CONFIGS_PATH/ubuntu-auto-install/post-install/.config/plasma-org.kde.plasma.desktop-appletsrc" > "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
 
   # Start Menu:
   # - Right click start menu / application launcher --> Configure Application Launcher --> General
@@ -440,7 +440,7 @@ else
   # We have just installed the GUI and have not yet logged on for the first time, so the relevant
   # files in the ".config" directory do not yet exist. Make this script run again on the next boot.
   # (It is designed to be idempotent.)
-  cp "$CONFIGS_PATH/ubuntu-auto-install/post-install/.config/autostart/first-login-setup.desktop" "$FIRST_LOGIN_SETUP_DESKTOP_PATH"
+  sed "s|{{HOME}}|$HOME|g" "$CONFIGS_PATH/ubuntu-auto-install/post-install/.config/autostart/first-login-setup.desktop" > "$FIRST_LOGIN_SETUP_DESKTOP_PATH"
 fi
 
 # -----------------

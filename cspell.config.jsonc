@@ -86,6 +86,7 @@
     "gcpc",
     "gcpr",
     "getactivescheme",
+    "getent",
     "getgid",
     "getuid",
     "gfxpayload",
