@@ -75,7 +75,7 @@ autoinstall:
 
   storage:
     layout:
-      name: lvm
+      name: direct
 
   # This section is passed to the installed system's cloud-init.
   user-data:
