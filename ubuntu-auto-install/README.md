@@ -1,10 +1,13 @@
 # Ubuntu Installation Automation
 
-1. Use [Rufus](https://rufus.ie/en/) to create a USB drive from an Ubuntu Server installation ISO.
+1. Download an [Ubuntu Server](https://ubuntu.com/download/server) installation ISO.
 
-2. Copy the the following files to the USB drive:
-   - autoinstall.yaml
-   - boot/grub/grub.cfg
-   - post-install
+2. Insert a USB drive and run the following script, which works on Windows, macOS, and Linux. (On Windows, use `python` instead of `python3` and run it from an administrator terminal. On Linux, the `libarchive-tools` and `dosfstools` packages are required.)
 
-3. Copy the "id_ed25519" private key file to the "post-install/.ssh" directory.
+   ```sh
+   python3 create-usb.py /path/to/ubuntu-live-server-amd64.iso
+   ```
+
+   This erases the USB drive that you select. It also copies your "~/.ssh/id_ed25519" private key to the drive. (Use `--ssh-key` to specify a different path.)
+
+3. Boot from the USB drive in UEFI mode. **This automatically erases the computer's hard drive without asking for confirmation.**
