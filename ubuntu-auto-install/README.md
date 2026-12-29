@@ -7,7 +7,4 @@
    - boot/grub/grub.cfg
    - post-install
 
-3. Open the copied "autoinstall.yaml" file and change the disk encryption password:
-   - `password: "hunter2"`
-
-4. Copy the "id_ed25519" private key file to the "post-install/.ssh" directory.
+3. Copy the "id_ed25519" private key file to the "post-install/.ssh" directory.

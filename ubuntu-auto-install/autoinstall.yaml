@@ -73,11 +73,9 @@ autoinstall:
         dhcp4: true
         optional: true
 
-  # Encrypt the disk.
   storage:
     layout:
       name: lvm
-      password: "hunter2"
 
   # This section is passed to the installed system's cloud-init.
   user-data:
