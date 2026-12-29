@@ -27,8 +27,7 @@ autoinstall:
     - chmod +x /target/post-install/post-install.sh
 
     # Set the post-installation script to automatically run once the user logs in for the first
-    # time. (We must not create any files in the home directory of the user here. Otherwise, the
-    # operating system will not populate it with the stock files, like ".profile".)
+    # time.
     - cp /cdrom/post-install/etc/profile.d/post-install.sh /target/etc/profile.d/
 
     # By default, SSH host keys and other information is printed to the console around 30 settings
