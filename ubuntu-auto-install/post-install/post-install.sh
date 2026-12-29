@@ -94,7 +94,7 @@ fi
 # Install our SSH keys, which are copied from the installation media by "autoinstall.yaml".
 SSH_PRIVATE_KEY_PATH="$HOME/.ssh/id_ed25519"
 SSH_PUBLIC_KEY_PATH="$HOME/.ssh/id_ed25519.pub"
-if [[ -d "$POST_INSTALL_PATH" ]] && [[ ! -s "$SSH_PRIVATE_KEY_PATH" ]]; then
+if [[ ! -s "$SSH_PRIVATE_KEY_PATH" ]]; then
   install --directory --mode=700 "$HOME/.ssh"
   sudo install --owner="$USER" --group="$(id -gn)" --mode=600 "$POST_INSTALL_PATH/.ssh/id_ed25519" "$SSH_PRIVATE_KEY_PATH"
   sudo install --owner="$USER" --group="$(id -gn)" --mode=644 "$POST_INSTALL_PATH/.ssh/id_ed25519.pub" "$SSH_PUBLIC_KEY_PATH"
