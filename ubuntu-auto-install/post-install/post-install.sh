@@ -19,26 +19,19 @@ if [[ "$EUID" -eq 0 ]]; then
   exit 1
 fi
 
-# By default, Ubuntu server does not have the ability to connect to a WiFi network because it needs
-# the "wpasupplicant" package. Putting this on the installation media is non-trivial because it
-# needs to match the existing system and would quickly get out of date. Thus, we first check for the
-# presence of a wired connection.
-ONLINE="false"
-# Only wait for 20 seconds.
-for ((i = 1; i <= 20; i++)); do
-  if curl --silent --fail --show-error --location --connect-timeout 1 https://www.google.com &> /dev/null; then
-    ONLINE="true"
-    break
+# Wait for an internet connection. (We require a wired connection because WiFi is not set up yet.)
+SECONDS=0
+until curl --silent --fail --location --max-time 5 --output /dev/null https://github.com; do
+  if ((SECONDS >= 60)); then
+    # Make the error message easy to see so that it does not get lost in the spam of the initial boot.
+    echo "---------------------------------------------------------------" >&2
+    echo "Error: You must have an internet connection to run this script." >&2
+    echo "Connect an Ethernet cable and reboot to try again." >&2
+    echo "---------------------------------------------------------------" >&2
+    exit 1
   fi
   sleep 1
 done
-if [[ "$ONLINE" == "false" ]]; then
-  # Make the error message easy to see so that it does not get lost in the spam of the initial boot.
-  echo "---------------------------------------------------------------" >&2
-  echo "Error: You must have an internet connection to run this script." >&2
-  echo "---------------------------------------------------------------" >&2
-  exit 1
-fi
 
 # -----------------
 # Phase 1 - Pre-GUI
