@@ -1,7 +1,6 @@
 Windows Registry Editor Version 5.00
 
 ; From: https://www.kapilarya.com/restore-windows-photo-viewer-in-windows-11
-; cspell:disable
 
 [HKEY_CLASSES_ROOT\Applications\photoviewer.dll\shell\open]
 "MuiVerb"="@photoviewer.dll,-3043"

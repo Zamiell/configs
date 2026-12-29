@@ -11,7 +11,6 @@ autoinstall:
   identity:
     hostname: james-macbook-pro
     username: &username james
-    # cspell:disable-next-line
     password: $y$j9T$wD6g6uau8MzskrXlLYZ5A.$XeD3Wim4mOvC8JgFpKsivT5KlekvkscXAJaF1YzIkvC
 
   # This section runs commands after installation but before the first boot.

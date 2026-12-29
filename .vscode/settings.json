@@ -56,13 +56,6 @@
     },
   ],
 
-  // ------------------
-  // Extension settings
-  // ------------------
-
-  // Use Prettier to format "cspell.config.jsonc".
-  "cSpell.autoFormatConfigFile": true,
-
   // -----------------
   // Language settings
   // -----------------

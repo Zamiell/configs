@@ -265,7 +265,7 @@ SortNumArray(arr) {
   if (WinExist("ahk_exe ms-teams.exe")) {
     WinActivate "ahk_exe ms-teams.exe"
   } else {
-    Run(A_AppData . "\..\Local\Microsoft\WindowsApps\MSTeams_8wekyb3d8bbwe\ms-teams.exe") ; cspell:disable-line
+    Run(A_AppData . "\..\Local\Microsoft\WindowsApps\MSTeams_8wekyb3d8bbwe\ms-teams.exe")
   }
 }
 
@@ -282,7 +282,7 @@ SortNumArray(arr) {
     WinActivate "ahk_exe olk.exe"
   } else {
     ; Does not work.
-    ;Run("C:\Program Files\WindowsApps\Microsoft.OutlookForWindows_1.2024.619.100_x64__8wekyb3d8bbwe\olk.exe") ; cspell:disable-line
+    ;Run("C:\Program Files\WindowsApps\Microsoft.OutlookForWindows_1.2024.619.100_x64__8wekyb3d8bbwe\olk.exe")
   }
 }
 

@@ -14,7 +14,5 @@ cd "$DIR"
 
 bunx prettier --log-level=warn --check .
 find . \( -name ".venv" -o -name "node_modules" \) -prune -o -type f -name "*.sh" -exec shellcheck --source-path=SCRIPTDIR {} +
-bunx cspell --no-progress --no-summary
-bunx cspell-check-unused-words
 
 echo "Successfully linted $REPO."

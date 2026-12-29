@@ -6,7 +6,6 @@
 # https://github.com/oven-sh/bun/issues/25042
 # It might have to be updated when new versions of bun come out.
 
-# cspell:disable
 # shellcheck disable=all
 
 _file_arguments() {
