@@ -55,14 +55,6 @@ sudo apt-get upgrade -qq --yes
 # Install basic software.
 sudo apt-get install -qq --yes zip unzip
 
-# Install SSH.
-# https://documentation.ubuntu.com/server/how-to/security/openssh-server/index.html
-if ! dpkg --status openssh-server &> /dev/null; then
-  sudo apt-get install -qq --yes openssh-server
-  sudo systemctl enable ssh
-  sudo systemctl start ssh
-fi
-
 # Disable the message of the day.
 touch "$HOME/.hushlogin"
 

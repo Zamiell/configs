@@ -52,6 +52,9 @@ autoinstall:
         dhcp4: true
         optional: true
 
+  ssh:
+    install-server: true
+
   storage:
     layout:
       name: direct
