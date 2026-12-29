@@ -593,10 +593,7 @@ sudo rm --recursive --force "$POST_INSTALL_PATH"
 
 # Enable the sudo password. (We only needed it to be disabled in order to run this script without
 # any prompts.)
-SUDOERS_FILE_PATH="/etc/sudoers.d/90-cloud-init-users"
-if [[ -f "$SUDOERS_FILE_PATH" ]]; then
-  sudo rm "$SUDOERS_FILE_PATH"
-fi
+sudo rm --force /etc/sudoers.d/post-install
 
 # If the GUI was just installed for the first time, reboot the system to load the GUI.
 if [[ -z "${DISPLAY:-}" ]] && [[ -z "${SSH_CONNECTION:-}" ]]; then

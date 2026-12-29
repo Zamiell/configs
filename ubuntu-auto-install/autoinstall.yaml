@@ -10,7 +10,7 @@ autoinstall:
   # All cloud-init configurations must have an identity.
   identity:
     hostname: james-macbook-pro
-    username: &username james
+    username: james
     password: $y$j9T$wD6g6uau8MzskrXlLYZ5A.$XeD3Wim4mOvC8JgFpKsivT5KlekvkscXAJaF1YzIkvC
 
   # This section runs commands after installation but before the first boot.
@@ -28,6 +28,10 @@ autoinstall:
     # Set the post-installation script to automatically run once the user logs in for the first
     # time.
     - cp /cdrom/post-install/etc/profile.d/post-install.sh /target/etc/profile.d/
+
+    # Allow the post-installation script to use sudo without a password so that it can be completely
+    # automated. (The script will remove this file after it is finished running.)
+    - install --mode=440 /cdrom/post-install/etc/sudoers.d/post-install /target/etc/sudoers.d/
 
     # Prevent cloud-init from printing to the console, which is confusing/distracting.
     - cp /cdrom/post-install/etc/cloud/cloud.cfg.d/99-quiet.cfg /target/etc/cloud/cloud.cfg.d/
@@ -51,14 +55,5 @@ autoinstall:
   storage:
     layout:
       name: direct
-
-  # This section is passed to the installed system's cloud-init.
-  user-data:
-    # Make it so that the user does not require a password to use sudo so that the post-installation
-    # script can be completely automated. (This will be changed back to the default at the end of
-    # the post-installation script.)
-    users:
-      - name: *username
-        sudo: "ALL=(ALL) NOPASSWD: ALL"
 
   version: 1
