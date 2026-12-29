@@ -18,7 +18,7 @@ autoinstall:
   # - The new root filesystem is at: /target
   late-commands:
     # Set automatic login.
-    - sudo mkdir -p /target/etc/systemd/system/getty@tty1.service.d
+    - mkdir -p /target/etc/systemd/system/getty@tty1.service.d
     - cp /cdrom/post-install/etc/systemd/override.conf /target/etc/systemd/system/getty@tty1.service.d/
 
     # Copy the post-installation script and related files to the system.
