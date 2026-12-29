@@ -7,7 +7,7 @@
 # See:
 # https://canonical-subiquity.readthedocs-hosted.com/en/latest/howto/autoinstall-quickstart.html
 autoinstall:
-  # All cloud-init configurations must have an identity.
+  # All autoinstall configurations must have an identity.
   identity:
     hostname: james-macbook-pro
     username: james
