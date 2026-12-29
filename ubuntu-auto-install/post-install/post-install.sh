@@ -48,9 +48,6 @@ fi
 # shellcheck source=/dev/null
 source /etc/os-release
 
-# Set the timezone.
-sudo timedatectl set-timezone America/New_York
-
 # Patch the OS.
 sudo apt-get update -qq
 sudo apt-get upgrade -qq --yes

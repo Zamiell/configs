@@ -56,4 +56,6 @@ autoinstall:
     layout:
       name: direct
 
+  timezone: America/New_York
+
   version: 1
