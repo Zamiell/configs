@@ -8,6 +8,7 @@ set -x            # Echo commands for easier troubleshooting.
 # Constants
 GITHUB_USERNAME="Zamiell"
 GITHUB_EMAIL="5511220+Zamiell@users.noreply.github.com"
+POST_INSTALL_PATH="/post-install"
 
 # ----------
 # Validation
@@ -64,7 +65,6 @@ if ! dpkg --status openssh-server &> /dev/null; then
   sudo systemctl enable ssh
   sudo systemctl start ssh
 fi
-# (SSH keys are already set up from "autoinstall.yaml".)
 
 # Disable the message of the day.
 touch "$HOME/.hushlogin"
@@ -91,6 +91,25 @@ if [[ ! -x /usr/bin/gh ]]; then
   /usr/bin/gh config set git_protocol ssh
 fi
 
+# Install our SSH keys, which are copied from the installation media by "autoinstall.yaml".
+SSH_PRIVATE_KEY_PATH="$HOME/.ssh/id_ed25519"
+SSH_PUBLIC_KEY_PATH="$HOME/.ssh/id_ed25519.pub"
+if [[ -d "$POST_INSTALL_PATH" ]] && [[ ! -s "$SSH_PRIVATE_KEY_PATH" ]]; then
+  install --directory --mode=700 "$HOME/.ssh"
+  sudo install --owner="$USER" --group="$(id -gn)" --mode=600 "$POST_INSTALL_PATH/.ssh/id_ed25519" "$SSH_PRIVATE_KEY_PATH"
+  sudo install --owner="$USER" --group="$(id -gn)" --mode=644 "$POST_INSTALL_PATH/.ssh/id_ed25519.pub" "$SSH_PUBLIC_KEY_PATH"
+fi
+
+# Ensure that our SSH keys are in place.
+if [[ ! -s "$SSH_PRIVATE_KEY_PATH" ]]; then
+  echo "Error: The \"$SSH_PRIVATE_KEY_PATH\" file does not exist or is 0 bytes." >&2
+  exit 1
+fi
+if [[ ! -s "$SSH_PUBLIC_KEY_PATH" ]]; then
+  echo "Error: The \"$SSH_PUBLIC_KEY_PATH\" file does not exist or is 0 bytes." >&2
+  exit 1
+fi
+
 # Install the public key for "github.com".
 if ! ssh-keygen -F github.com &> /dev/null; then
   ssh-keyscan github.com >> "$HOME/.ssh/known_hosts"
@@ -99,18 +118,6 @@ fi
 # Set up the "repositories" directory.
 REPOSITORIES_PATH="$HOME/repositories"
 mkdir -p "$REPOSITORIES_PATH"
-
-# Ensure that our SSH keys are in place.
-SSH_PRIVATE_KEY_PATH="$HOME/.ssh/id_ed25519"
-if [[ ! -s "$SSH_PRIVATE_KEY_PATH" ]]; then
-  echo "Error: The \"$SSH_PRIVATE_KEY_PATH\" file does not exist or is 0 bytes." >&2
-  exit 1
-fi
-SSH_PUBLIC_KEY_PATH="$HOME/.ssh/id_ed25519.pub"
-if [[ ! -s "$SSH_PUBLIC_KEY_PATH" ]]; then
-  echo "Error: The \"$SSH_PUBLIC_KEY_PATH\" file does not exist or is 0 bytes." >&2
-  exit 1
-fi
 
 # -------
 # configs
@@ -581,16 +588,8 @@ fi
 # -------
 
 # Stop the automatic execution of this script.
-PROFILE_MARKER="--- TEMP ---" # This has to match the command in "autoinstall.yaml".
-PROFILE_PATH="$HOME/.profile"
-if grep --quiet --regexp "$PROFILE_MARKER" "$PROFILE_PATH"; then
-  sed --in-place "/$PROFILE_MARKER/,/$PROFILE_MARKER/d" "$PROFILE_PATH"
-fi
-
-POST_INSTALL_PATH="/post-install"
-if [[ -d "$POST_INSTALL_PATH" ]]; then
-  sudo rm -rf "$POST_INSTALL_PATH"
-fi
+sudo rm --force /etc/profile.d/post-install.sh
+sudo rm --recursive --force "$POST_INSTALL_PATH"
 
 # Enable the sudo password. (We only needed it to be disabled in order to run this script without
 # any prompts.)

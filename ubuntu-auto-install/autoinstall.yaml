@@ -27,28 +27,9 @@ autoinstall:
     - chmod +x /target/post-install/post-install.sh
 
     # Set the post-installation script to automatically run once the user logs in for the first
-    # time. Note that:
-    # - When the operating system creates a user, it will also create a stock ".profile" file that
-    #   includes things like loading the ".bashrc" file. Creating the file before the user exists
-    #   will prevent that from occurring, so we explicitly include all of the stock lines in the
-    #   copied ".profile" file.
-    # - The "user-data" --> "run_cmd" section can be used to run commands on the first boot, but we
-    #   cannot use it for this purpose because the automatic login occurs first. In other words, any
-    #   modifications to "/home/jnesta/.profile" would not take effect.
-    - mkdir -p /target/home/jnesta
-    - cp /cdrom/post-install/.profile /target/home/jnesta/
-
-    # Copy the SSH public and private key.
-    - mkdir /target/home/jnesta/.ssh
-    - cp /cdrom/post-install/.ssh/id_ed25519 /target/home/jnesta/.ssh/id_ed25519
-    - chmod 600 /target/home/jnesta/.ssh/id_ed25519
-    - cp /cdrom/post-install/.ssh/id_ed25519.pub /target/home/jnesta/.ssh/id_ed25519.pub
-
-    # Since the installer is running as root, the user's directory will be owned by root, so we have
-    # to manually fix it. We have to use the numeric UID since the user does not exist on the
-    # installer. (The first account on the system will always have a UID of 1000 and the first group
-    # on the system will always have a GID of 1000.)
-    - chown --recursive 1000:1000 /target/home/jnesta
+    # time. (We must not create any files in the home directory of the user here. Otherwise, the
+    # operating system will not populate it with the stock files, like ".profile".)
+    - cp /cdrom/post-install/etc/profile.d/post-install.sh /target/etc/profile.d/
 
     # By default, SSH host keys and other information is printed to the console around 30 settings
     # after the first boot, which is confusing/distracting. (Even with these changes, "cloud-init"
