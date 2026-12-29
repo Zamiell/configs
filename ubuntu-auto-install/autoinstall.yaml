@@ -9,8 +9,8 @@
 autoinstall:
   # All cloud-init configurations must have an identity.
   identity:
-    hostname: LH6224
-    username: jnesta
+    hostname: james-macbook-pro
+    username: james
     # cspell:disable-next-line
     password: $y$j9T$wD6g6uau8MzskrXlLYZ5A.$XeD3Wim4mOvC8JgFpKsivT5KlekvkscXAJaF1YzIkvC
 
