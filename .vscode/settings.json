@@ -56,6 +56,12 @@
     },
   ],
 
+  // ------------------
+  // Extension settings
+  // ------------------
+
+  "cSpell.enabled": false,
+
   // -----------------
   // Language settings
   // -----------------
