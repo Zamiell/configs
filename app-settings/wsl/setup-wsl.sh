@@ -223,6 +223,7 @@ declare -a packages=(
   "tree"
   "unzip"
   "virtiofsd" # Needed for "podman machine start" to work.
+  "zip"
 )
 
 for package in "${packages[@]}"; do
