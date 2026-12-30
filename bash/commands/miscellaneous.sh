@@ -510,7 +510,14 @@ alias oc="opencode"
 # Turn off OpenCode prompts.
 alias opencode="opencode --auto"
 
-alias papercut='cat "$HOME/.agents/papercuts.jsonl"'
+papercut() (
+  set -euo pipefail # Exit on errors and undefined variables.
+
+  local papercuts_path="$HOME/.agents/papercuts.jsonl"
+  echo "$papercuts_path"
+  echo
+  cat "$papercuts_path"
+)
 
 # "pi" is short for "pipeline info".
 pi() (
