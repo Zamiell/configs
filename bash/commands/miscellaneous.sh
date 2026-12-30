@@ -120,6 +120,31 @@ BROWSER
       throw "The new Edge window was not found."
     }
 
+    # Close the login tab before closing the window so that Edge does not restore it on the next
+    # run.
+    Add-Type -AssemblyName System.Windows.Forms
+    Add-Type -Namespace AzLogin -Name User32 -MemberDefinition "
+      [DllImport(`"user32.dll`")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+      [DllImport(`"user32.dll`")] public static extern IntPtr GetForegroundWindow();
+      [DllImport(`"user32.dll`")] public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
+    "
+    $windowHandle = $edgeProcess.MainWindowHandle
+    $altKey = 0x12
+    $keyUp = 0x2
+    [AzLogin.User32]::keybd_event($altKey, 0, 0, [UIntPtr]::Zero)
+    [AzLogin.User32]::keybd_event($altKey, 0, $keyUp, [UIntPtr]::Zero)
+    [void][AzLogin.User32]::SetForegroundWindow($windowHandle)
+    Start-Sleep -Milliseconds 300
+    if ([AzLogin.User32]::GetForegroundWindow() -eq $windowHandle) {
+      [System.Windows.Forms.SendKeys]::SendWait("^w")
+      Start-Sleep -Milliseconds 1000
+    }
+
+    $edgeProcess.Refresh()
+    if ($edgeProcess.HasExited -or $edgeProcess.MainWindowHandle -ne $windowHandle) {
+      return
+    }
+
     $closed = $edgeProcess.CloseMainWindow()
     if (-not $closed) {
       throw "The new Edge window could not be closed."
