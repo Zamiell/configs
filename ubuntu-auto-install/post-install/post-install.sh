@@ -90,16 +90,6 @@ if [[ ! -s "$SSH_PUBLIC_KEY_PATH" ]]; then
   install --mode=644 "$POST_INSTALL_PATH/.ssh/id_ed25519.pub" "$SSH_PUBLIC_KEY_PATH"
 fi
 
-# Ensure that our SSH keys are in place.
-if [[ ! -s "$SSH_PRIVATE_KEY_PATH" ]]; then
-  echo "Error: The \"$SSH_PRIVATE_KEY_PATH\" file does not exist or is 0 bytes." >&2
-  exit 1
-fi
-if [[ ! -s "$SSH_PUBLIC_KEY_PATH" ]]; then
-  echo "Error: The \"$SSH_PUBLIC_KEY_PATH\" file does not exist or is 0 bytes." >&2
-  exit 1
-fi
-
 # Install the public key for "github.com".
 if ! ssh-keygen -F github.com &> /dev/null; then
   ssh-keyscan github.com >> "$HOME/.ssh/known_hosts"
