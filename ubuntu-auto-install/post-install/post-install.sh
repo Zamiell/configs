@@ -113,15 +113,16 @@ else
   git clone git@github.com:Zamiell/configs.git "$CONFIGS_PATH"
 fi
 
-# Install the remote configs from this repository.
+# Load the Bash configs.
 BASHRC_PATH="$HOME/.bashrc"
-if ! grep --quiet BASH_PROFILE_REMOTE_PATH "$BASHRC_PATH"; then
-  if [[ ! -s "$BASHRC_PATH" ]]; then
-    echo "# shellcheck shell=bash" > "$BASHRC_PATH"
-  fi
+if ! grep --quiet "Load the commands from the \"configs\"" "$BASHRC_PATH"; then
+  cat << 'EOF' >> "$BASHRC_PATH"
 
-  echo >> "$BASHRC_PATH"
-  cat "$CONFIGS_PATH/bash/.bash_profile" >> "$BASHRC_PATH"
+# Load the commands from the "configs" GitHub repository: https://github.com/Zamiell/configs
+CONFIGS_REPO_PATH="$HOME/repositories/configs"
+# shellcheck source=/dev/null
+source "$CONFIGS_REPO_PATH/bash/bashrc.sh"
+EOF
 fi
 
 # Set up the SSH config.
