@@ -143,8 +143,7 @@ else
 fi
 
 # Install age, which is necessary to decrypt secrets. (The "encrypt" function from the Bash configs
-# can be used to encrypt secrets.) We need Ubuntu 26.10 or later because the version in older
-# repositories does not support post-quantum keys.
+# can be used to encrypt secrets.)
 sudo apt-get install -qq --yes age
 
 # Decrypt the age identity.
