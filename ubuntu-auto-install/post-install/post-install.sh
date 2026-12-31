@@ -49,7 +49,9 @@ sudo apt-get upgrade -qq --yes
 sudo apt-get install -qq --yes zip unzip
 
 # Disable the message of the day.
-touch "$HOME/.hushlogin"
+if [[ ! -f "$HOME/.hushlogin" ]]; then
+  touch "$HOME/.hushlogin"
+fi
 
 # Install Git.
 if [[ ! -x "/usr/bin/git" ]]; then
@@ -59,7 +61,7 @@ if [[ ! -x "/usr/bin/git" ]]; then
 fi
 
 # Install the GitHub CLI.
-if [[ ! -x /usr/bin/gh ]]; then
+if [[ ! -x "/usr/bin/gh" ]]; then
   # From: https://github.com/cli/cli/blob/trunk/docs/install_linux.md#debian
   sudo mkdir -p -m 755 /etc/apt/keyrings \
     && curl --silent --fail --show-error --location https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo tee /etc/apt/keyrings/githubcli-archive-keyring.gpg &> /dev/null \
