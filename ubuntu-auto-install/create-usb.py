@@ -203,7 +203,7 @@ def extract_iso(tar: str, iso: Path, contents: IsoContents, target: Path) -> Non
             shutil.copyfile(target / link_target, target / link)
 
 
-def copy_config(ssh_key: Path, target: Path) -> None:
+def copy_config(ssh_key: Path, age_key: Path, target: Path) -> None:
     shutil.copyfile(SCRIPT_DIR / "autoinstall.yaml", target / "autoinstall.yaml")
     shutil.copyfile(SCRIPT_DIR / GRUB_CONFIG, target / GRUB_CONFIG)
     shutil.copytree(
@@ -213,6 +213,9 @@ def copy_config(ssh_key: Path, target: Path) -> None:
         dirs_exist_ok=True,
     )
     shutil.copyfile(ssh_key, target / "post-install" / ".ssh" / "id_ed25519")
+    age_directory = target / "post-install" / ".age"
+    age_directory.mkdir(exist_ok=True)
+    shutil.copyfile(age_key, age_directory / "key.txt")
 
 
 def select_disk(disks: List[Disk], required_size: int) -> Disk:
@@ -239,14 +242,20 @@ def parse_args() -> argparse.Namespace:
         "--ssh-key",
         type=Path,
         default=Path.home() / ".ssh" / "id_ed25519",
-        help="private key to install (default: %(default)s)",
+        help="SSH private key to install (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--age-key",
+        type=Path,
+        default=Path.home() / ".age" / "key.txt",
+        help="decrypted age identity to install (default: %(default)s)",
     )
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
-    for path in (args.iso, args.ssh_key):
+    for path in (args.iso, args.ssh_key, args.age_key):
         if not path.is_file():
             sys.exit(f"File not found: {path}")
 
@@ -262,7 +271,7 @@ def main() -> None:
     with system.formatted(disk) as target:
         print("Copying files. This can take several minutes.")
         extract_iso(system.tar, args.iso, contents, target)
-        copy_config(args.ssh_key, target)
+        copy_config(args.ssh_key, args.age_key, target)
 
     print("Finished. The USB drive is ready to boot.")
 

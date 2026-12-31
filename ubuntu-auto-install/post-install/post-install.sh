@@ -146,13 +146,12 @@ fi
 # can be used to encrypt secrets.)
 sudo apt-get install -qq --yes age
 
-# Decrypt the age identity.
+# Install our age identity, which is copied from the installation media by "autoinstall.yaml".
 AGE_IDENTITY_PATH="$HOME/.age/key.txt"
 if [[ ! -s "$AGE_IDENTITY_PATH" ]]; then
   mkdir -p "$(dirname "$AGE_IDENTITY_PATH")"
   chmod 700 "$(dirname "$AGE_IDENTITY_PATH")"
-  age --decrypt --output "$AGE_IDENTITY_PATH" "$SECRETS_PATH/key.txt.age"
-  chmod 600 "$AGE_IDENTITY_PATH"
+  install --mode=600 "$POST_INSTALL_PATH/.age/key.txt" "$AGE_IDENTITY_PATH"
 fi
 
 # Set the ".env" file.
