@@ -439,20 +439,6 @@ sudo apt-get autoremove --yes
 # Phase 5 - Install Applications
 # ------------------------------
 
-# Install the Microsoft package signing key. (This is needed for Edge.)
-MICROSOFT_GPG_KEY_PATH="/usr/share/keyrings/microsoft-edge.gpg"
-if [[ ! -s "$MICROSOFT_GPG_KEY_PATH" ]]; then
-  curl --silent --fail --show-error --location https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | sudo tee "$MICROSOFT_GPG_KEY_PATH" > /dev/null
-fi
-
-# Install Microsoft Edge.
-MICROSOFT_EDGE_REPOSITORY_PATH="/etc/apt/sources.list.d/microsoft-edge.list"
-if [[ ! -s "$MICROSOFT_EDGE_REPOSITORY_PATH" ]]; then
-  echo "deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft-edge.gpg] https://packages.microsoft.com/repos/edge stable main" | sudo tee "$MICROSOFT_EDGE_REPOSITORY_PATH" > /dev/null
-  sudo apt-get update -qq
-fi
-sudo apt-get install -qq --yes microsoft-edge-stable
-
 # Install Google Chrome.
 if ! dpkg --status google-chrome-stable &> /dev/null; then
   GOOGLE_CHROME_PATH="/tmp/google-chrome.deb"
@@ -464,22 +450,6 @@ fi
 # Install Visual Studio Code.
 if ! command -v code &> /dev/null; then
   sudo snap install --classic code
-fi
-
-# Install fnm.
-if ! command -v fnm &> /dev/null; then
-  # The "--skip-shell" is necessary to prevent fnm from modifying the ".bashrc" file.
-  curl --silent --fail --show-error --location https://fnm.vercel.app/install | bash -s -- --skip-shell
-
-  # Add it to PATH.
-  FNM_PATH="$HOME/.local/share/fnm"
-  export PATH="$FNM_PATH:$PATH"
-  eval "$(fnm env --shell bash)"
-fi
-
-# Install Node.js
-if ! command -v node &> /dev/null && command -v fnm &> /dev/null; then
-  fnm install --lts
 fi
 
 # Install Bun.
