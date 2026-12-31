@@ -24,6 +24,8 @@ VOLUME_LABEL = "UBUNTU"
 GRUB_CONFIG = "boot/grub/grub.cfg"
 REQUIRED_ISO_FILES = ("casper/vmlinuz", "casper/initrd", "efi/boot/bootx64.efi")
 FAT32_MAX_FILE_SIZE = 2**32 - 1
+SSH_KEY = Path.home() / ".ssh" / "id_ed25519"
+AGE_KEY = Path.home() / ".age" / "key.txt"
 
 
 class Disk(NamedTuple):
@@ -203,7 +205,7 @@ def extract_iso(tar: str, iso: Path, contents: IsoContents, target: Path) -> Non
             shutil.copyfile(target / link_target, target / link)
 
 
-def copy_config(ssh_key: Path, age_key: Path, target: Path) -> None:
+def copy_config(target: Path) -> None:
     shutil.copyfile(SCRIPT_DIR / "autoinstall.yaml", target / "autoinstall.yaml")
     shutil.copyfile(SCRIPT_DIR / GRUB_CONFIG, target / GRUB_CONFIG)
     shutil.copytree(
@@ -212,10 +214,10 @@ def copy_config(ssh_key: Path, age_key: Path, target: Path) -> None:
         copy_function=shutil.copyfile,
         dirs_exist_ok=True,
     )
-    shutil.copyfile(ssh_key, target / "post-install" / ".ssh" / "id_ed25519")
+    shutil.copyfile(SSH_KEY, target / "post-install" / ".ssh" / "id_ed25519")
     age_directory = target / "post-install" / ".age"
     age_directory.mkdir(exist_ok=True)
-    shutil.copyfile(age_key, age_directory / "key.txt")
+    shutil.copyfile(AGE_KEY, age_directory / "key.txt")
 
 
 def select_disk(disks: List[Disk], required_size: int) -> Disk:
@@ -238,24 +240,12 @@ def select_disk(disks: List[Disk], required_size: int) -> Disk:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("iso", type=Path, help="path to the Ubuntu Server ISO")
-    parser.add_argument(
-        "--ssh-key",
-        type=Path,
-        default=Path.home() / ".ssh" / "id_ed25519",
-        help="SSH private key to install (default: %(default)s)",
-    )
-    parser.add_argument(
-        "--age-key",
-        type=Path,
-        default=Path.home() / ".age" / "key.txt",
-        help="decrypted age identity to install (default: %(default)s)",
-    )
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
-    for path in (args.iso, args.ssh_key, args.age_key):
+    for path in (args.iso, SSH_KEY, AGE_KEY):
         if not path.is_file():
             sys.exit(f"File not found: {path}")
 
@@ -271,7 +261,7 @@ def main() -> None:
     with system.formatted(disk) as target:
         print("Copying files. This can take several minutes.")
         extract_iso(system.tar, args.iso, contents, target)
-        copy_config(args.ssh_key, args.age_key, target)
+        copy_config(target)
 
     print("Finished. The USB drive is ready to boot.")
 
