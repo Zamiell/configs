@@ -448,12 +448,12 @@ if ! dpkg --status google-chrome-stable &> /dev/null; then
 fi
 
 # Install Visual Studio Code.
-if ! command -v code &> /dev/null; then
+if [[ ! -x "/snap/bin/code" ]]; then
   sudo snap install --classic code
 fi
 
 # Install Bun.
-if ! command -v bun &> /dev/null; then
+if [[ ! -x "$HOME/.bun/bin/bun" ]]; then
   curl --silent --fail --show-error --location https://bun.sh/install | bash
 
   # Bun does not have a flag like fnm's "--skip-shell", so the added entries to the ".bashrc" file
@@ -465,7 +465,7 @@ fi
 sudo apt-get install -qq --yes python-is-python3
 
 # Install uv.
-if ! command -v uv &> /dev/null; then
+if [[ ! -x "$HOME/.local/bin/uv" ]]; then
   curl --silent --fail --show-error --location https://astral.sh/uv/install.sh | sh
 fi
 
