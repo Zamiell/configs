@@ -76,11 +76,17 @@ if [[ ! -x "/usr/bin/gh" ]]; then
 fi
 
 # Install our SSH keys, which are copied from the installation media by "autoinstall.yaml".
-SSH_PRIVATE_KEY_PATH="$HOME/.ssh/id_ed25519"
-SSH_PUBLIC_KEY_PATH="$HOME/.ssh/id_ed25519.pub"
+SSH_PATH="$HOME/.ssh"
+if [[ ! -d "$SSH_PATH" ]]; then
+  mkdir "$SSH_PATH"
+  chmod 700 "$SSH_PATH"
+fi
+SSH_PRIVATE_KEY_PATH="$SSH_PATH/id_ed25519"
 if [[ ! -s "$SSH_PRIVATE_KEY_PATH" ]]; then
-  install --directory --mode=700 "$HOME/.ssh"
   sudo install --owner="$USER" --group="$(id -gn)" --mode=600 "$POST_INSTALL_PATH/.ssh/id_ed25519" "$SSH_PRIVATE_KEY_PATH"
+fi
+SSH_PUBLIC_KEY_PATH="$SSH_PATH/id_ed25519.pub"
+if [[ ! -s "$SSH_PUBLIC_KEY_PATH" ]]; then
   sudo install --owner="$USER" --group="$(id -gn)" --mode=644 "$POST_INSTALL_PATH/.ssh/id_ed25519.pub" "$SSH_PUBLIC_KEY_PATH"
 fi
 
