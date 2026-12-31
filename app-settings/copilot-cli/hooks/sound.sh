@@ -14,6 +14,7 @@ WINDOWS_POWERSHELL_PATH="/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershe
 source "$DIR/say.sh"
 
 STATE_DIRECTORY="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/copilot-speech-$UID"
+SPEECH_TIMEOUT_SECONDS=30
 install --directory --mode=700 "$STATE_DIRECTORY"
 
 # Multiple sessions can finish at the same time, so speech is serialized to avoid overlap.
@@ -25,7 +26,17 @@ if [[ "${1:-}" == "speak" ]]; then
   # is killed. This script is a process group leader because it is started with "setsid".
   trap 'trap - TERM; kill -- -$$' TERM
   say "session $2" &
-  wait $!
+  SPEECH_PID=$!
+
+  # A hung Windows interop call would otherwise hold the lock forever and silence every session.
+  {
+    sleep "$SPEECH_TIMEOUT_SECONDS"
+    kill -TERM $$
+  } &
+  WATCHDOG_PID=$!
+
+  wait "$SPEECH_PID" || true
+  kill "$WATCHDOG_PID"
   exit 0
 fi
 
