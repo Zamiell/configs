@@ -83,11 +83,11 @@ if [[ ! -d "$SSH_PATH" ]]; then
 fi
 SSH_PRIVATE_KEY_PATH="$SSH_PATH/id_ed25519"
 if [[ ! -s "$SSH_PRIVATE_KEY_PATH" ]]; then
-  sudo install --owner="$USER" --group="$(id -gn)" --mode=600 "$POST_INSTALL_PATH/.ssh/id_ed25519" "$SSH_PRIVATE_KEY_PATH"
+  install --mode=600 "$POST_INSTALL_PATH/.ssh/id_ed25519" "$SSH_PRIVATE_KEY_PATH"
 fi
 SSH_PUBLIC_KEY_PATH="$SSH_PATH/id_ed25519.pub"
 if [[ ! -s "$SSH_PUBLIC_KEY_PATH" ]]; then
-  sudo install --owner="$USER" --group="$(id -gn)" --mode=644 "$POST_INSTALL_PATH/.ssh/id_ed25519.pub" "$SSH_PUBLIC_KEY_PATH"
+  install --mode=644 "$POST_INSTALL_PATH/.ssh/id_ed25519.pub" "$SSH_PUBLIC_KEY_PATH"
 fi
 
 # Ensure that our SSH keys are in place.
