@@ -504,8 +504,8 @@ sudo rm --force /etc/profile.d/post-install.sh
 sudo rm --recursive --force "$POST_INSTALL_PATH"
 
 if [[ -z "${DISPLAY:-}" ]] && [[ -z "${SSH_CONNECTION:-}" ]]; then
-  # The GUI was just installed for the first time, so reboot the system to load it. (This script will
-  # run again after the reboot, so we do not enable the sudo password yet.)
+  # The GUI was just installed for the first time, so reboot the system to load it. (This script
+  # will run again after the reboot, so we do not enable the sudo password yet.)
   sudo reboot
 else
   # Enable the sudo password. (We only needed it to be disabled in order to run this script without
