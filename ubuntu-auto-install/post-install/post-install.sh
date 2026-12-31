@@ -37,10 +37,6 @@ done
 # Phase 1 - Pre-GUI
 # -----------------
 
-# Load information about the system for later.
-# shellcheck source=/dev/null
-source /etc/os-release
-
 # Patch the OS.
 sudo apt-get update -qq
 sudo apt-get upgrade -qq --yes
@@ -168,10 +164,6 @@ chmod 600 "$AGE_IDENTITY_PATH"
 # Set the ".env" file.
 age --decrypt --identity "$AGE_IDENTITY_PATH" --output "$HOME/.env" "$SECRETS_PATH/.env.age"
 chmod 600 "$HOME/.env"
-
-# Set up work SSH keys (2/2).
-age --decrypt --identity "$AGE_IDENTITY_PATH" --output "$HOME/.ssh/work/id_rsa" "$SECRETS_PATH/id_rsa.age"
-chmod 600 "$HOME/.ssh/work/id_rsa"
 
 # -------------
 # Phase 2 - GUI
@@ -454,7 +446,7 @@ sudo apt-get autoremove --yes
 # Phase 5 - Install Applications
 # ------------------------------
 
-# Install the Microsoft package signing key. (This is needed for Edge and Intune.)
+# Install the Microsoft package signing key. (This is needed for Edge.)
 MICROSOFT_GPG_KEY_PATH="/usr/share/keyrings/microsoft-edge.gpg"
 if [[ ! -s "$MICROSOFT_GPG_KEY_PATH" ]]; then
   curl --silent --fail --show-error --location https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | sudo tee "$MICROSOFT_GPG_KEY_PATH" > /dev/null
@@ -513,22 +505,6 @@ sudo apt-get install -qq --yes python-is-python3
 if ! command -v uv &> /dev/null; then
   curl --silent --fail --show-error --location https://astral.sh/uv/install.sh | sh
 fi
-
-# Install Microsoft Intune.
-if ! dpkg --status packages-microsoft-prod &> /dev/null; then
-  MICROSOFT_LINUX_REPOSITORY_PATH="/tmp/packages-microsoft-prod.deb"
-  curl --silent --fail --show-error --location --output "$MICROSOFT_LINUX_REPOSITORY_PATH" "https://packages.microsoft.com/config/$ID/$VERSION_ID/packages-microsoft-prod.deb"
-  sudo apt-get install -qq --yes "$MICROSOFT_LINUX_REPOSITORY_PATH"
-  rm "$MICROSOFT_LINUX_REPOSITORY_PATH"
-  sudo apt-get update -qq
-fi
-sudo apt-get install -qq --yes intune-portal
-
-# Install the VPN client.
-if [[ ! -s "/etc/apt/sources.list.d/yuezk-ubuntu-globalprotect-openconnect-noble.sources" ]]; then
-  sudo add-apt-repository ppa:yuezk/globalprotect-openconnect --yes
-fi
-sudo apt-get install -qq --yes globalprotect-openconnect
 
 # Install other software.
 sudo apt-get install -qq --yes podman
