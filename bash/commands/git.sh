@@ -1160,44 +1160,32 @@ gprf() (
 gprh() (
   set -euo pipefail # Exit on errors and undefined variables.
 
-  local details repository pull_request_id
   case "$#" in
     0)
       assert-in-git-repository
       assert-feature-branch
+
+      local details host organization project repository pull_request_id
       details=$(get-git-remote-details) || return 1
-      read -r _host _organization _project repository <<< "$details"
+      read -r host organization project repository <<< "$details"
+      if [[ "$host" != "azure-devops" ]]; then
+        echo "Error: The current repository is not hosted on Azure DevOps." >&2
+        return 1
+      fi
       pull_request_id=$(get-azure-devops-active-pull-request-id-for-current-branch) || return 1
+
+      local repository_url
+      repository_url=$(get-azure-devops-repository-url "$host" "$organization" "$project" "$repository")
+      gprp "$repository_url/pullrequest/$pull_request_id"
       ;;
     1)
-      local organization project
-      details=$(get-azure-devops-pull-request-url-details "$1") || return 1
-      read -r organization project repository pull_request_id <<< "$details"
-
-      assert-jq-installed
-
-      local response status
-      response=$(get-azure-devops-pull-request-response "azure-devops" "$organization" "$project" "$repository" "$pull_request_id")
-      if ! status=$(jq -er '.status | select(type == "string" and length > 0)' <<< "$response"); then
-        echo "Error: Invalid pull request status response: $1" >&2
-        return 1
-      fi
-      if [[ "$status" != "active" ]]; then
-        echo "Error: Pull request is not active (status: $status)." >&2
-        return 1
-      fi
+      gprp "$1"
       ;;
     *)
       echo "Usage: ${FUNCNAME[0]} [pull-request-url]" >&2
       return 1
       ;;
   esac
-
-  local scripts_path
-  scripts_path=$(get-infrastructure-typescript-scripts-path)
-
-  builtin cd "$scripts_path"
-  bun run remove-all-reviewers-from-pull-request "$repository" "$pull_request_id"
 )
 
 # "gprp" is short for "git pull request push".
