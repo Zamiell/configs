@@ -141,8 +141,13 @@ cp "$CONFIGS_PATH/ubuntu-auto-install/post-install/.ssh/work/id_rsa.pub" "$HOME/
 # Without a default keyring, apps like Microsoft Intune will fail to store authentication tokens.
 KEYRINGS_PATH="$HOME/.local/share/keyrings"
 mkdir -p "$KEYRINGS_PATH"
-cp "$CONFIGS_PATH/ubuntu-auto-install/post-install/.local/share/keyrings/default" "$KEYRINGS_PATH"
-cp "$CONFIGS_PATH/ubuntu-auto-install/post-install/.local/share/keyrings/Login.keyring" "$KEYRINGS_PATH"
+if [[ ! -s "$KEYRINGS_PATH/default" ]]; then
+  cp "$CONFIGS_PATH/ubuntu-auto-install/post-install/.local/share/keyrings/default" "$KEYRINGS_PATH"
+fi
+# (Overwriting an existing keyring would delete the authentication tokens inside of it.)
+if [[ ! -s "$KEYRINGS_PATH/Login.keyring" ]]; then
+  cp "$CONFIGS_PATH/ubuntu-auto-install/post-install/.local/share/keyrings/Login.keyring" "$KEYRINGS_PATH"
+fi
 
 # -------
 # secrets
