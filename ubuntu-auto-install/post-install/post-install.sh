@@ -132,23 +132,6 @@ if ! cmp --silent "$SSH_CONFIG_SRC" "$SSH_CONFIG_DST"; then
   cp "$SSH_CONFIG_SRC" "$SSH_CONFIG_DST"
 fi
 
-# Set up work SSH keys (1/2).
-mkdir -p "$HOME/.ssh/work"
-cp "$CONFIGS_PATH/ubuntu-auto-install/post-install/.ssh/work/id_rsa.pub" "$HOME/.ssh/work/"
-
-# Set up a keyring with an empty password. This is necessary because SDDM auto-login bypasses PAM,
-# which means "pam_gnome_keyring" never gets the password to create/unlock the "login" keyring.
-# Without a default keyring, apps like Microsoft Intune will fail to store authentication tokens.
-KEYRINGS_PATH="$HOME/.local/share/keyrings"
-mkdir -p "$KEYRINGS_PATH"
-if [[ ! -s "$KEYRINGS_PATH/default" ]]; then
-  cp "$CONFIGS_PATH/ubuntu-auto-install/post-install/.local/share/keyrings/default" "$KEYRINGS_PATH"
-fi
-# (Overwriting an existing keyring would delete the authentication tokens inside of it.)
-if [[ ! -s "$KEYRINGS_PATH/Login.keyring" ]]; then
-  cp "$CONFIGS_PATH/ubuntu-auto-install/post-install/.local/share/keyrings/Login.keyring" "$KEYRINGS_PATH"
-fi
-
 # -------
 # secrets
 # -------
