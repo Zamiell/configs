@@ -126,7 +126,11 @@ EOF
 fi
 
 # Set up the SSH config.
-cp "$CONFIGS_PATH/app-settings/ssh/config" "$HOME/.ssh/"
+SSH_CONFIG_SRC="$CONFIGS_PATH/app-settings/ssh/config"
+SSH_CONFIG_DST="$SSH_PATH/config"
+if ! cmp --silent "$SSH_CONFIG_SRC" "$SSH_CONFIG_DST"; then
+  cp "$SSH_CONFIG_SRC" "$SSH_CONFIG_DST"
+fi
 
 # Set up work SSH keys (1/2).
 mkdir -p "$HOME/.ssh/work"
