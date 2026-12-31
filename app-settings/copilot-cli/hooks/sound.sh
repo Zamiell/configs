@@ -14,7 +14,7 @@ WINDOWS_POWERSHELL_PATH="/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershe
 source "$DIR/say.sh"
 
 STATE_DIRECTORY="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/copilot-speech-$UID"
-SPEECH_TIMEOUT_SECONDS=30
+SPEECH_TIMEOUT_SECONDS=5
 install --directory --mode=700 "$STATE_DIRECTORY"
 
 # Multiple sessions can finish at the same time, so speech is serialized to avoid overlap.
