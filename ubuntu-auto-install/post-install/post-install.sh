@@ -148,10 +148,12 @@ sudo apt-get install -qq --yes age
 
 # Decrypt the age identity.
 AGE_IDENTITY_PATH="$HOME/.age/key.txt"
-mkdir -p "$(dirname "$AGE_IDENTITY_PATH")"
-chmod 700 "$(dirname "$AGE_IDENTITY_PATH")"
-age --decrypt --output "$AGE_IDENTITY_PATH" "$SECRETS_PATH/key.txt.age"
-chmod 600 "$AGE_IDENTITY_PATH"
+if [[ ! -s "$AGE_IDENTITY_PATH" ]]; then
+  mkdir -p "$(dirname "$AGE_IDENTITY_PATH")"
+  chmod 700 "$(dirname "$AGE_IDENTITY_PATH")"
+  age --decrypt --output "$AGE_IDENTITY_PATH" "$SECRETS_PATH/key.txt.age"
+  chmod 600 "$AGE_IDENTITY_PATH"
+fi
 
 # Set the ".env" file.
 age --decrypt --identity "$AGE_IDENTITY_PATH" --output "$HOME/.env" "$SECRETS_PATH/.env.age"
