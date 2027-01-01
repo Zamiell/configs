@@ -3,6 +3,7 @@
   "copyOnSelect": true,
   "model": "claude-opus-5.5",
   "pinnedPrompts": true,
+  "reasoningSummary": "none",
   "enabledPlugins": {
     "workiq@work-iq": true
   },
