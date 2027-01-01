@@ -77,7 +77,7 @@ if [[ -n "$REPOSITORIES_DIR" ]]; then
 fi
 
 # Add WSL browser support.
-if is-wsl && [[ -s "/usr/local/bin/wslview" ]]; then
+if is-wsl && command -v wslview &> /dev/null; then
   export BROWSER="wslview"
   export GH_BROWSER="wslview"
 fi
