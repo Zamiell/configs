@@ -187,27 +187,20 @@ dconf load / < "$CONFIGS_PATH/ubuntu-auto-install/post-install/.config/cinnamon.
 # Phase 3 - Hotkeys
 # -----------------
 
-# Install Autokey.
-if ! dpkg --status autokey-qt &> /dev/null; then
-  # https://github.com/autokey/autokey/wiki/Installing#debian-and-derivatives
-  LATEST_AUTOKEY_VERSION=$(curl --silent --fail --show-error --location --output /dev/null --write-out "%{url_effective}" https://github.com/autokey/autokey/releases/latest | sed 's|.*/||' | sed 's/^v//')
+# Install AutoKey. (The version from GitHub is not compatible with Python 3.13 and above.)
+sudo apt-get install -qq --yes autokey-gtk wmctrl
 
-  AUTOKEY_COMMON_PATH="/tmp/autokey-common.deb"
-  curl --silent --fail --show-error --location --output "$AUTOKEY_COMMON_PATH" "https://github.com/autokey/autokey/releases/download/v${LATEST_AUTOKEY_VERSION}/autokey-common_${LATEST_AUTOKEY_VERSION}_all.deb"
-  sudo apt-get install -qq --yes "$AUTOKEY_COMMON_PATH"
-  rm "$AUTOKEY_COMMON_PATH"
-
-  AUTOKEY_QT_PATH="/tmp/autokey-qt.deb"
-  curl --silent --fail --show-error --location --output "$AUTOKEY_QT_PATH" "https://github.com/autokey/autokey/releases/download/v${LATEST_AUTOKEY_VERSION}/autokey-qt_${LATEST_AUTOKEY_VERSION}_all.deb"
-  sudo apt-get install -qq --yes "$AUTOKEY_QT_PATH"
-  rm "$AUTOKEY_QT_PATH"
-
+# Set the AutoKey settings. (The "userCodeDir" setting is only for custom modules and does not
+# specify the destination directory. Thus, we revert to linking the entire data directory.)
+if [[ ! -d "$HOME/.config/autokey" ]]; then
   mkdir -p "$HOME/.config/autokey"
   cp "$CONFIGS_PATH/app-settings/autokey/autokey.json" "$HOME/.config/autokey/"
-  # The "userCodeDir" setting is only for custom modules and does not specify the destination
-  # directory. Thus, we revert to linking the entire data directory.
   ln --symbolic "$CONFIGS_PATH/app-settings/autokey/data" "$HOME/.config/autokey/data"
 fi
+
+# Start AutoKey on login. (The desktop file from the package also opens the settings window.)
+mkdir -p "$HOME/.config/autostart"
+cp "$CONFIGS_PATH/app-settings/autokey/autokey-gtk.desktop" "$HOME/.config/autostart/"
 
 # --------------------------------
 # Phase 4 - Uninstall Applications
