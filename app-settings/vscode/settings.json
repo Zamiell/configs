@@ -8,6 +8,7 @@
   "explorer.confirmDragAndDrop": false,
   "git.blame.editorDecoration.enabled": false,
   "git.blame.statusBarItem.enabled": true,
+  "git.openRepositoryInParentFolders": "never",
 
   // Allow custom schemas hosted on GitHub.
   "json.schemaDownload.trustedDomains": {
