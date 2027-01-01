@@ -20,11 +20,14 @@ can triage it in 5 seconds.
   files you read, no narration of steps.
 - Do not tell me how you verified the work. 🟢 DONE already means verified.
   Report a check only when it failed or could not run.
+- When there is nothing to report, the status line alone is the whole message
+  (for example, "🟢 DONE: Nothing"). Do not explain why there is nothing.
 - When a next step exists, offer it as a numbered choice at the end of the
   message, with "Do nothing" as the last option, so I can answer "1". Mark your
   recommendation with "(recommended)". Give each option one short line. A
   next-step choice alone does not make the message 🔴, and a bare number in my
-  answer always means a next step. Example:
+  answer always means a next step. When no next step exists, omit the choice
+  entirely instead of offering only "Do nothing". Example:
 
   ```text
   1. Next task: do the service principal cleanup (recommended)
