@@ -58,7 +58,35 @@ else
   echo "Successfully updated: $SETTINGS_PATH_DST"
 fi
 
-# Second, handle the hooks.
+# Second, handle the instructions. Machine-specific instructions that should not be committed to
+# this repository (e.g. work accounts) are placed in the custom file. They are inserted directly
+# below the title of the repository instructions.
+INSTRUCTIONS_PATH_SRC="$DIR/copilot-instructions.md"
+INSTRUCTIONS_PATH_DST="$HOME/.copilot/copilot-instructions.md"
+INSTRUCTIONS_CUSTOM_PATH="$HOME/.copilot/copilot-instructions-custom.md"
+
+INSTRUCTIONS_PATH_MERGED=$(mktemp)
+trap 'rm --force "$SETTINGS_PATH_MERGED" "$INSTRUCTIONS_PATH_MERGED"' EXIT
+if [[ -f "$INSTRUCTIONS_CUSTOM_PATH" ]]; then
+  {
+    head --lines=2 "$INSTRUCTIONS_PATH_SRC"
+    cat "$INSTRUCTIONS_CUSTOM_PATH"
+    echo
+    tail --lines=+3 "$INSTRUCTIONS_PATH_SRC"
+  } > "$INSTRUCTIONS_PATH_MERGED"
+else
+  cp "$INSTRUCTIONS_PATH_SRC" "$INSTRUCTIONS_PATH_MERGED"
+fi
+
+if [[ -f "$INSTRUCTIONS_PATH_DST" ]] && cmp --silent "$INSTRUCTIONS_PATH_MERGED" "$INSTRUCTIONS_PATH_DST"; then
+  echo-already-up-to-date "$INSTRUCTIONS_PATH_DST"
+else
+  show-diff "$INSTRUCTIONS_PATH_MERGED" "$INSTRUCTIONS_PATH_DST"
+  cp "$INSTRUCTIONS_PATH_MERGED" "$INSTRUCTIONS_PATH_DST"
+  echo "Successfully updated: $INSTRUCTIONS_PATH_DST"
+fi
+
+# Third, handle the hooks.
 # The sound hook requires PyYAML, which is not built into Python. Fail early if it is missing.
 # On Ubuntu, install it with: sudo apt-get install python3-yaml
 python3 -c "import yaml"
@@ -100,7 +128,7 @@ else
   echo "Successfully updated: $TIMING_SCRIPT_PATH_DST"
 fi
 
-# Third, handle the skills. Copy every file so that helper scripts are included, and keep the file
+# Fourth, handle the skills. Copy every file so that helper scripts are included, and keep the file
 # modes so that they stay executable.
 while IFS= read -r -d '' SKILL_FILE_PATH_SRC; do
   SKILL_FILE_PATH_DST="$HOME/.copilot/skills/${SKILL_FILE_PATH_SRC#"$DIR/skills/"}"

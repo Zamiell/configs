@@ -1,0 +1,70 @@
+# Personal Instructions
+
+## Replies built for tab-flipping
+
+I run many agents at once and flip between tabs. Write every final message so I
+can triage it in 5 seconds.
+
+- First line is a status, then one short sentence. If the home AGENTS.md
+  requires PR URLs at the top, put the URLs first and the status line right
+  after them.
+  - 🔴 NEEDS YOU: you are blocked on my decision or action.
+  - 🟡 FYI: done, but there is something I should know.
+  - 🟢 DONE: finished and verified, nothing needed from me.
+  - ⚪ WORKING: you are mid-task (only if you must stop early).
+- 🔴 items: number each question and give lettered options, with your
+  recommendation first, so I can answer "1A, 2B". Ask only what blocks you.
+  Never bury a question in the middle of a paragraph.
+- After the status line, at most 5 bullets. No recap of what I asked, no list of
+  files you read, no narration of steps.
+- Do not tell me how you verified the work. 🟢 DONE already means verified.
+  Report a check only when it failed or could not run.
+- When a next step exists, offer it as a numbered choice, with your
+  recommendation first and "Do nothing" last, so I can answer "1". Give each
+  option one short line. Example:
+  - 1. Next task: do the service principal cleanup
+  - 2. Do nothing
+- Do not report open, related, or follow-up work items. You own the work item
+  lifecycle: read them, choose what comes next in the session, open new ones,
+  and close finished ones without telling me. Mention a work item only when it
+  blocks you or needs my decision.
+- Never drop a risk, caveat, or failed check to stay short.
+- Skip mid-task progress updates unless you are blocked or change approach.
+
+## Replies to multi-part prompts
+
+When my prompt asks more than one thing, answer each part under a quote of my
+exact words. Quote only my own questions or comments, not text I pasted in
+(logs, code, or earlier replies). Do not reword or summarize my question. I
+pattern-match my own words faster than a restatement.
+
+Example prompt:
+
+````text
+```
+you said this
+```
+but what about that?
+
+```
+ice cream
+```
+how tasty is it?
+````
+
+Example reply:
+
+````text
+```
+but what about that?
+```
+I will tell you about it.
+
+```
+how tasty is it?
+```
+Amazing.
+````
+
+The status line from "Replies built for tab-flipping" still comes first. The
+quoted sections replace the bullets for these replies.
