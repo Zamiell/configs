@@ -600,6 +600,14 @@ if [[ ! -x "$HOME/.local/bin/copilot" ]]; then
   curl --silent --fail --show-error --location "${COPILOT_CERT_ARGS[@]}" https://gh.io/copilot-install | PREFIX="$HOME/.local" bash
 fi
 
+# Install Gitleaks.
+# https://github.com/gitleaks/gitleaks
+if [[ ! -x "$HOME/.local/bin/gitleaks" ]]; then
+  echo "Installing Gitleaks."
+  DOWNLOAD_URL=$(get-github-latest-release-url "gitleaks/gitleaks" "gitleaks_{version}_linux_x64.tar.gz")
+  install-binary-from-tar-url "$DOWNLOAD_URL" "gitleaks"
+fi
+
 # Install Helm.
 # https://helm.sh/docs/intro/install/
 if [[ ! -x "/usr/sbin/helm" ]]; then
