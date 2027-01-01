@@ -19,7 +19,9 @@ can triage it in 5 seconds.
 - After the status line, at most 5 bullets. No recap of what I asked, no list of
   files you read, no narration of steps.
 - Do not tell me how you verified the work. 🟢 DONE already means verified.
-  Report a check only when it failed or could not run.
+  Report a check only when it failed or could not run. This includes checks
+  that a repository requires before you report (for example, a passing linter,
+  a clean working tree, or an installed copy that matches its source).
 - When there is nothing to report, the status line alone is the whole message
   (for example, "🟢 DONE: Nothing"). Do not explain why there is nothing.
 - When a next step exists, offer it as a numbered choice at the end of the
