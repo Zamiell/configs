@@ -56,6 +56,7 @@
 
   // Extension settings
   "claudeCode.hideOnboarding": true,
+  "markdownlint.appliesTo": "projectFiles",
   "powershell.promptToUpdatePowerShell": false,
   "yamlLintFix.yamllintPath": "C:\\Users\\jnesta\\AppData\\Roaming\\Python\\Python314\\Scripts\\yamllint.exe",
   "[markdown]": {
