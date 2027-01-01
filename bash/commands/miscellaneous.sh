@@ -44,104 +44,10 @@ azl() (
     return 1
   fi
 
-  local tmp_dir
-  tmp_dir=$(mktemp -d)
-  trap 'rm -rf "$tmp_dir"' EXIT
-
-  local browser_path="$tmp_dir/az-login-browser"
-  cat > "$browser_path" << 'BROWSER'
-#!/usr/bin/env bash
-set -euo pipefail
-
-"/opt/az/bin/python3" - "$1" <<'PY'
-import os
-import subprocess
-import sys
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
-
-url = sys.argv[1]
-username, domain = os.environ["AZL_WORK_EMAIL"].split("@", 1)
-login_hint = f"{username}az@{domain}"
-parts = urlsplit(url)
-query = [
-    (key, value)
-    for key, value in parse_qsl(parts.query, keep_blank_values=True)
-    if key != "prompt"
-]
-if not any(key == "login_hint" for key, _ in query):
-    query.append(("login_hint", login_hint))
-url = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
-
-# The "wslview" shim opens Entra ID sign-in pages in the dedicated Edge profile.
-subprocess.run(["wslview", url], check=True)
-PY
-BROWSER
-
-  chmod +x "$browser_path"
-
-  local existing_edge_window_handles
-  # shellcheck disable=SC2016
-  existing_edge_window_handles=$("$WINDOWS_POWERSHELL_PATH" -NoProfile -NonInteractive -Command '
-    $handles = Get-Process -Name msedge -ErrorAction SilentlyContinue |
-      Where-Object { $_.MainWindowHandle -ne 0 } |
-      ForEach-Object { $_.MainWindowHandle }
-    $handles -join ","
-  ' | tr -d '\r')
-
-  AZL_WORK_EMAIL="$work_email" BROWSER="$browser_path" /usr/bin/az login --subscription LH-DevOps-Dev-001 "$@"
-
-  # Now that the login was successful, automatically close the new Edge window.
-  export AZL_EXISTING_EDGE_WINDOW_HANDLES="$existing_edge_window_handles"
-  export WSLENV="AZL_EXISTING_EDGE_WINDOW_HANDLES${WSLENV:+:$WSLENV}"
-  # shellcheck disable=SC2016
-  if ! "$WINDOWS_POWERSHELL_PATH" -NoProfile -NonInteractive -Command '
-    $existingHandles = @(
-      $env:AZL_EXISTING_EDGE_WINDOW_HANDLES -split "," |
-        Where-Object { $_ -ne "" } |
-        ForEach-Object { [IntPtr]::new([long]$_) }
-    )
-    $edgeProcess = Get-Process -Name msedge -ErrorAction SilentlyContinue |
-      Where-Object {
-        $_.MainWindowHandle -ne 0 -and
-        -not ($existingHandles -contains $_.MainWindowHandle)
-      } |
-      Select-Object -First 1
-    if ($null -eq $edgeProcess) {
-      throw "The new Edge window was not found."
-    }
-
-    # Close the login tab before closing the window so that Edge does not restore it on the next
-    # run.
-    Add-Type -AssemblyName System.Windows.Forms
-    Add-Type -Namespace AzLogin -Name User32 -MemberDefinition "
-      [DllImport(`"user32.dll`")] public static extern bool SetForegroundWindow(IntPtr hWnd);
-      [DllImport(`"user32.dll`")] public static extern IntPtr GetForegroundWindow();
-      [DllImport(`"user32.dll`")] public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
-    "
-    $windowHandle = $edgeProcess.MainWindowHandle
-    $altKey = 0x12
-    $keyUp = 0x2
-    [AzLogin.User32]::keybd_event($altKey, 0, 0, [UIntPtr]::Zero)
-    [AzLogin.User32]::keybd_event($altKey, 0, $keyUp, [UIntPtr]::Zero)
-    [void][AzLogin.User32]::SetForegroundWindow($windowHandle)
-    Start-Sleep -Milliseconds 300
-    if ([AzLogin.User32]::GetForegroundWindow() -eq $windowHandle) {
-      [System.Windows.Forms.SendKeys]::SendWait("^w")
-      Start-Sleep -Milliseconds 1000
-    }
-
-    $edgeProcess.Refresh()
-    if ($edgeProcess.HasExited -or $edgeProcess.MainWindowHandle -ne $windowHandle) {
-      return
-    }
-
-    $closed = $edgeProcess.CloseMainWindow()
-    if (-not $closed) {
-      throw "The new Edge window could not be closed."
-    }
-  ' 2> /dev/null; then
-    echo "Warning: Azure login succeeded, but the temporary Edge window could not be closed automatically." >&2
-  fi
+  local username="${work_email%@*}"
+  local domain="${work_email#*@}"
+  ENTRA_LOGIN_HINT="${username}az@$domain" "$CONFIGS_REPO_PATH/bash/other/with-entra-login-window" \
+    /usr/bin/az login --subscription LH-DevOps-Dev-001 "$@"
 )
 
 alias azwhoami="az account show --query user.name -o tsv"

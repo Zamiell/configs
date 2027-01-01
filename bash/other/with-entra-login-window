@@ -1,0 +1,78 @@
+#!/bin/bash
+
+# Runs a command that signs in to Entra ID with a browser (e.g. "az login"), without any clicks when
+# the dedicated Edge profile already has a session. The sign-in page opens in a new Edge window,
+# which is closed after the command succeeds.
+
+set -euo pipefail # Exit on errors and undefined variables.
+
+if [[ $# -eq 0 ]] || [[ -z "${ENTRA_LOGIN_HINT:-}" ]]; then
+  echo "Error: The login hint and the command are required. Usage: ENTRA_LOGIN_HINT=<upn> ${0##*/} <command> [args...]" >&2
+  exit 1
+fi
+
+DIR=$(dirname -- "$(readlink --canonicalize -- "${BASH_SOURCE[0]}")")
+POWERSHELL_PATH="/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+
+# shellcheck disable=SC2016
+EXISTING_EDGE_WINDOW_HANDLES=$("$POWERSHELL_PATH" -NoProfile -NonInteractive -Command '
+  $handles = Get-Process -Name msedge -ErrorAction SilentlyContinue |
+    Where-Object { $_.MainWindowHandle -ne 0 } |
+    ForEach-Object { $_.MainWindowHandle }
+  $handles -join ","
+' | tr -d '\r')
+
+export ENTRA_LOGIN_HINT
+BROWSER="$DIR/entra-login-browser" "$@"
+
+export EXISTING_EDGE_WINDOW_HANDLES
+export WSLENV="EXISTING_EDGE_WINDOW_HANDLES${WSLENV:+:$WSLENV}"
+# shellcheck disable=SC2016
+if ! "$POWERSHELL_PATH" -NoProfile -NonInteractive -Command '
+  $existingHandles = @(
+    $env:EXISTING_EDGE_WINDOW_HANDLES -split "," |
+      Where-Object { $_ -ne "" } |
+      ForEach-Object { [IntPtr]::new([long]$_) }
+  )
+  $edgeProcess = Get-Process -Name msedge -ErrorAction SilentlyContinue |
+    Where-Object {
+      $_.MainWindowHandle -ne 0 -and
+      -not ($existingHandles -contains $_.MainWindowHandle)
+    } |
+    Select-Object -First 1
+  if ($null -eq $edgeProcess) {
+    throw "The new Edge window was not found."
+  }
+
+  # Close the login tab before closing the window so that Edge does not restore it on the next
+  # run.
+  Add-Type -AssemblyName System.Windows.Forms
+  Add-Type -Namespace AzLogin -Name User32 -MemberDefinition "
+    [DllImport(`"user32.dll`")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport(`"user32.dll`")] public static extern IntPtr GetForegroundWindow();
+    [DllImport(`"user32.dll`")] public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
+  "
+  $windowHandle = $edgeProcess.MainWindowHandle
+  $altKey = 0x12
+  $keyUp = 0x2
+  [AzLogin.User32]::keybd_event($altKey, 0, 0, [UIntPtr]::Zero)
+  [AzLogin.User32]::keybd_event($altKey, 0, $keyUp, [UIntPtr]::Zero)
+  [void][AzLogin.User32]::SetForegroundWindow($windowHandle)
+  Start-Sleep -Milliseconds 300
+  if ([AzLogin.User32]::GetForegroundWindow() -eq $windowHandle) {
+    [System.Windows.Forms.SendKeys]::SendWait("^w")
+    Start-Sleep -Milliseconds 1000
+  }
+
+  $edgeProcess.Refresh()
+  if ($edgeProcess.HasExited -or $edgeProcess.MainWindowHandle -ne $windowHandle) {
+    return
+  }
+
+  $closed = $edgeProcess.CloseMainWindow()
+  if (-not $closed) {
+    throw "The new Edge window could not be closed."
+  }
+' 2> /dev/null; then
+  echo "Warning: The sign-in succeeded, but the temporary Edge window could not be closed automatically." >&2
+fi

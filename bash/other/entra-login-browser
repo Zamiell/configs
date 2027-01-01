@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+
+# A browser for "with-entra-login-window". It pre-selects the account from "ENTRA_LOGIN_HINT" and
+# removes the "prompt" parameter so that Entra ID does not show the account picker. Then, it opens
+# the URL with the "wslview" shim, which uses the dedicated Edge profile.
+
+import os
+import subprocess
+import sys
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+url = sys.argv[1]
+parts = urlsplit(url)
+query = [
+    (key, value)
+    for key, value in parse_qsl(parts.query, keep_blank_values=True)
+    if key != "prompt"
+]
+if not any(key == "login_hint" for key, _ in query):
+    query.append(("login_hint", os.environ["ENTRA_LOGIN_HINT"]))
+url = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
+
+wslview_path = os.path.join(os.path.dirname(os.path.realpath(__file__)), "wslview")
+subprocess.run([wslview_path, url], check=True)
