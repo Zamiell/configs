@@ -4,12 +4,17 @@
 # the Azure CLI is signed in as (see "azl"). Use it for the scopes that the Azure CLI token does not
 # have, e.g. "RoleManagement.Read.Directory" for Entra ID PIM schedules.
 #
+# "--account" signs in as another account, e.g. a licensed account for Graph calls that require an
+# Office 365 license. "--client" uses another public client, e.g. when the account is not assigned to
+# the Microsoft Graph Command Line Tools app (error AADSTS50105). A scope that contains a "/" is
+# passed as is, so the token can be for another resource than Microsoft Graph.
+#
 # The token cache is shared by every shell, so concurrent callers wait for a single sign-in and then
 # reuse it. A browser opens only when Entra ID requires a new sign-in (e.g. due to a Conditional
 # Access sign-in frequency policy).
 #
 # Usage:
-#   graphl [scope...]
+#   graphl [--account <upn>] [--client <client-id>] [scope...]
 #   curl --header "Authorization: Bearer $(graphl)" https://graph.microsoft.com/v1.0/me
 #
 # The shebang uses the Python interpreter of the Azure CLI because it bundles MSAL.
@@ -35,19 +40,25 @@ SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="graphl")
+    parser.add_argument("--account", help="Defaults to the Azure CLI account.")
+    parser.add_argument(
+        "--client",
+        default=MICROSOFT_GRAPH_COMMAND_LINE_TOOLS_CLIENT_ID,
+        help="Defaults to the Microsoft Graph Command Line Tools client.",
+    )
     parser.add_argument("scopes", nargs="*", help='Defaults to ".default".')
     parser.add_argument("--interactive", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
 
     scopes = [
-        scope if "://" in scope else f"{GRAPH_URL}/{scope}"
-        for scope in (args.scopes or [".default"])
+        scope if "/" in scope else f"{GRAPH_URL}/{scope}" for scope in (args.scopes or [".default"])
     ]
-    username, tenant_id = get_azure_cli_account()
+    azure_cli_username, tenant_id = get_azure_cli_account()
+    username = args.account or azure_cli_username
 
     if args.interactive:
         cache = load_cache()
-        app = create_app(tenant_id, cache)
+        app = create_app(args.client, tenant_id, cache)
         result = app.acquire_token_interactive(scopes, login_hint=username, timeout=300)
         return print_token(result, cache)
 
@@ -56,7 +67,7 @@ def main() -> int:
         fcntl.flock(lock_file, fcntl.LOCK_EX)
 
         cache = load_cache()
-        app = create_app(tenant_id, cache)
+        app = create_app(args.client, tenant_id, cache)
         accounts = app.get_accounts(username=username)
         if accounts:
             result = app.acquire_token_silent(scopes, account=accounts[0])
@@ -69,6 +80,10 @@ def main() -> int:
                 sys.executable,
                 os.path.realpath(__file__),
                 "--interactive",
+                "--account",
+                username,
+                "--client",
+                args.client,
                 *scopes,
             ],
             env={**os.environ, "ENTRA_LOGIN_HINT": username},
@@ -95,10 +110,10 @@ def get_azure_cli_account() -> tuple[str, str]:
 
 
 def create_app(
-    tenant_id: str, cache: msal.SerializableTokenCache
+    client_id: str, tenant_id: str, cache: msal.SerializableTokenCache
 ) -> msal.PublicClientApplication:
     return msal.PublicClientApplication(
-        MICROSOFT_GRAPH_COMMAND_LINE_TOOLS_CLIENT_ID,
+        client_id,
         authority=f"https://login.microsoftonline.com/{tenant_id}",
         token_cache=cache,
     )
