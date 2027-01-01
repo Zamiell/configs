@@ -129,6 +129,19 @@ ensure-microsoft-package-repository() {
   sudo apt-get update
 }
 
+# HashiCorp rotates its signing key, so the keyring must be refreshed even when Terraform is already
+# installed. Otherwise, "apt-get update" fails with "NO_PUBKEY".
+ensure-hashicorp-keyring() {
+  local keyring_path="/usr/share/keyrings/hashicorp-archive-keyring.gpg"
+  local tmp_path="/tmp/hashicorp-archive-keyring.gpg"
+  curl --silent --fail --show-error --location https://apt.releases.hashicorp.com/gpg \
+    | gpg --dearmor --yes --output "$tmp_path"
+  if ! cmp --silent "$tmp_path" "$keyring_path"; then
+    sudo install --mode=644 "$tmp_path" "$keyring_path"
+  fi
+  rm "$tmp_path"
+}
+
 install-vscode-extensions() {
   if [[ -z "${1:-}" ]]; then
     echo "Error: You must pass this function the file path as the first argument." >&2
@@ -195,6 +208,7 @@ install-vscode-extensions() {
 # ----------
 
 # Update the system.
+ensure-hashicorp-keyring
 sudo apt-get update -qq
 sudo apt-get upgrade -qq --yes
 sudo apt-get auto-remove -qq --yes
@@ -675,9 +689,6 @@ fi
 # https://developer.hashicorp.com/terraform/tutorials/aws-get-started/install-cli
 if [[ ! -x /usr/bin/terraform ]]; then
   echo "Installing Terraform."
-  curl --silent --fail --show-error --location https://apt.releases.hashicorp.com/gpg \
-    | gpg --dearmor \
-    | sudo tee /usr/share/keyrings/hashicorp-archive-keyring.gpg > /dev/null
   echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" \
     | sudo tee /etc/apt/sources.list.d/hashicorp.list
   sudo apt-get update
