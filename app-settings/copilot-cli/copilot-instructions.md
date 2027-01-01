@@ -1,5 +1,19 @@
 # Personal Instructions
 
+## Tools and configs
+
+- My Copilot CLI settings, instructions, hooks, and skills, plus my other
+  configs, live in my "configs" repository at `~/repositories/configs`
+  (<https://github.com/Zamiell/configs>). The Copilot CLI files are in
+  `app-settings/copilot-cli`, and `copy.sh` installs them to `~/.copilot`.
+  Change them there, not in `~/.copilot`, and follow that repository's
+  AGENTS.md. The exception is machine-specific instructions (for example, work
+  accounts), which go in `~/.copilot/copilot-instructions-custom.md` and are
+  not committed.
+- When you run the `gh` CLI, authenticate with the token in the
+  `GITHUB_TOKEN_PERSONAL_CLASSIC` environment variable (for example,
+  `GH_TOKEN="$GITHUB_TOKEN_PERSONAL_CLASSIC" gh ...`). Never print the token.
+
 ## Replies built for tab-flipping
 
 I run many agents at once and flip between tabs. Write every final message so I
