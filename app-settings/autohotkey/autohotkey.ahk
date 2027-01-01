@@ -50,7 +50,7 @@ RCtrl & RWin::{
 }
 
 ^+!3::{
-  Send("Is there anything left to do in this GitHub Copilot CLI session?")
+  Send("Is there anything left to do in this GitHub Copilot CLI session? Do not give me a summary of what we have already done.")
   Sleep(500)
   Send("{Enter}")
 }
