@@ -3,7 +3,6 @@
 - This is an open source Git repository for my personal configs.
 - Run "lint.sh" after modifying any file.
 - Before finishing, review `git diff` and make sure that every comment still sits directly above the code that it describes.
-- Never silence ShellCheck SC2310 for a function that relies on `set -e`.
 - Only write code with normal ASCII characters. Never use emojis in your code.
 - Never put pointless comments in your code. You should be writing easy to read code, making comments superfluous.
 - Automatically commit and push to main when doing a change.
