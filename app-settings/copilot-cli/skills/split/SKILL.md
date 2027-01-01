@@ -13,7 +13,7 @@ You are the parent session. Do not start the task yourself.
 2. Write a brief to `<your session folder>/files/split-<short-kebab-name>.md`. Use this structure:
 
    ```md
-   # Split: <title>
+   # Split: <title, under 50 characters>
 
    Parent session: <your session ID>
    Child session: <the new session UUID>
@@ -37,6 +37,8 @@ You are the parent session. Do not start the task yourself.
    <The parent's task and every other finding from the parent session. The new session must not work on these. If it finds more unrelated issues, it lists them in its final message and does not fix them.>
    ```
 
+   The title becomes the tab title, the session name, and the first words of the new session's prompt.
+
    The brief must be self-contained. The new session cannot see this conversation. Do not put PHI, PII, secrets, or tokens in the brief.
 
 3. Remove the task from your own plan and todos. From now on, treat it as out of scope for this session.
@@ -44,7 +46,7 @@ You are the parent session. Do not start the task yourself.
 4. Start the new session. Run this from the directory where the new session should start:
 
    ```text
-   ~/.copilot/skills/split/split.sh <the new session UUID> <short-kebab-name> <your session ID> <absolute path of the brief>
+   ~/.copilot/skills/split/split.sh <the new session UUID> <your session ID> <absolute path of the brief>
    ```
 
    In Windows Terminal on WSL, it opens a new tab that runs `copilot`. Otherwise, it prints a command. Reply with the status line. If the script printed a command, put that command in a code block so that the user can paste it into a new terminal.

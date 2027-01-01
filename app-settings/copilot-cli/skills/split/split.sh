@@ -11,16 +11,22 @@ else
   RUN=false
 fi
 
-if [[ $# -ne 4 ]]; then
-  echo "Usage: $0 <child session UUID> <short-kebab-name> <parent session ID> <brief path>" >&2
+if [[ $# -ne 3 ]]; then
+  echo "Usage: $0 <child session UUID> <parent session ID> <brief path>" >&2
   exit 1
 fi
 
 CHILD_SESSION_ID="$1"
-NAME="split-$2"
-PARENT_SESSION_ID="$3"
-BRIEF_PATH="$4"
-PROMPT="You are split from session $PARENT_SESSION_ID. Read $BRIEF_PATH. The \"Your only job\" section is your entire task."
+PARENT_SESSION_ID="$2"
+BRIEF_PATH="$3"
+# Windows Terminal treats a semicolon as a command separator.
+TITLE=$(sed -n '1s/^# Split: //p' "$BRIEF_PATH" | tr ';' ',')
+if [[ -z "$TITLE" ]]; then
+  echo "The first line of the brief must be \"# Split: <title>\": $BRIEF_PATH" >&2
+  exit 1
+fi
+NAME="split: $TITLE"
+PROMPT="Task: $TITLE. You are split from session $PARENT_SESSION_ID. Read $BRIEF_PATH. The \"Your only job\" section is your entire task."
 
 if [[ "$RUN" == "true" ]]; then
   # On a relaunch, the session already has the original prompt, so only ask it to continue.
@@ -37,12 +43,15 @@ if [[ "$RUN" == "true" ]]; then
 fi
 
 if [[ -n "${WT_SESSION:-}" && -n "${WSL_DISTRO_NAME:-}" ]] && command -v wt.exe &> /dev/null; then
-  if wt.exe -w 0 new-tab --title "$NAME" wsl.exe -d "$WSL_DISTRO_NAME" --cd "$PWD" --exec "$SCRIPT_PATH" --run "$@"; then
+  if wt.exe -w 0 new-tab --title "$NAME" --suppressApplicationTitle wsl.exe -d "$WSL_DISTRO_NAME" --cd "$PWD" --exec "$SCRIPT_PATH" --run "$@"; then
     echo "Opened a new Windows Terminal tab for session: $CHILD_SESSION_ID"
     exit 0
   fi
   echo "Failed to open a new Windows Terminal tab." >&2
 fi
 
-QUOTED_PROMPT="'${PROMPT//\'/\'\\\'\'}'"
-printf "Run this command in a new terminal:\n\ncopilot --session-id=%s --name=%s -i %s\n" "$CHILD_SESSION_ID" "$NAME" "$QUOTED_PROMPT"
+single_quote() {
+  echo "'${1//\'/\'\\\'\'}'"
+}
+
+printf "Run this command in a new terminal:\n\ncopilot --session-id=%s --name=%s -i %s\n" "$CHILD_SESSION_ID" "$(single_quote "$NAME")" "$(single_quote "$PROMPT")"
