@@ -55,6 +55,12 @@ RCtrl & RWin::{
   Send("{Enter}")
 }
 
+^+!4::{
+  Send("Reload my personal GitHub Copilot instructions.")
+  Sleep(500)
+  Send("{Enter}")
+}
+
 ^+!n::{
   Send("Hello{!} Please read the following link: https://nohello.net/en/{Enter}")
 }
