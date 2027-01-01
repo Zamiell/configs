@@ -1,155 +1,56 @@
-#!/opt/az/bin/python3
+#!/bin/bash
 
 # "graphl" is short for "Graph login". It prints a Microsoft Graph access token for the account that
 # the Azure CLI is signed in as (see "azl"). Use it for the scopes that the Azure CLI token does not
 # have, e.g. "RoleManagement.Read.Directory" for Entra ID PIM schedules.
 #
-# "--account" signs in as another account, e.g. a licensed account for Graph calls that require an
-# Office 365 license. "--client" uses another public client, e.g. when the account is not assigned to
-# the Microsoft Graph Command Line Tools app (error AADSTS50105). A scope that contains a "/" is
-# passed as is, so the token can be for another resource than Microsoft Graph.
+# It is a thin wrapper around "entra_token.py" from the "logix-core" agent plugin, which takes the
+# same arguments. "--account" signs in as another account, e.g. a licensed account for Graph calls
+# that require an Office 365 license. "--client" uses another public client, e.g. when the account is
+# not assigned to the Microsoft Graph Command Line Tools app (error AADSTS50105). A scope that
+# contains a "/" is passed as is, so the token can be for another resource than Microsoft Graph.
 #
 # The token cache is shared by every shell, so concurrent callers wait for a single sign-in and then
 # reuse it. A browser opens only when Entra ID requires a new sign-in (e.g. due to a Conditional
-# Access sign-in frequency policy).
+# Access sign-in frequency policy). The sign-in runs in "with-entra-login-window", which closes the
+# browser window afterward.
 #
 # Usage:
 #   graphl [--account <upn>] [--client <client-id>] [scope...]
 #   curl --header "Authorization: Bearer $(graphl)" https://graph.microsoft.com/v1.0/me
-#
-# The shebang uses the Python interpreter of the Azure CLI because it bundles MSAL.
 
-import argparse
-import fcntl
-import json
-import os
-import subprocess
-import sys
+set -euo pipefail # Exit on errors and undefined variables.
 
-import msal
+DIR=$(dirname -- "$(readlink --canonicalize -- "${BASH_SOURCE[0]}")")
+ENTRA_TOKEN_SCRIPT="${ENTRA_TOKEN_SCRIPT:-$HOME/repositories/infrastructure/agent-plugins/plugins/logix-core/scripts/entra_token.py}"
+EXIT_SIGN_IN_REQUIRED=3
 
-MICROSOFT_GRAPH_COMMAND_LINE_TOOLS_CLIENT_ID = "14d82eec-204b-4c2f-b7e8-296a70dab67e"
-GRAPH_URL = "https://graph.microsoft.com"
-CACHE_DIR = os.path.join(
-    os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "graphl"
-)
-CACHE_PATH = os.path.join(CACHE_DIR, "msal_token_cache.json")
-LOCK_PATH = os.path.join(CACHE_DIR, "lock")
-SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
+if [[ ! -f "$ENTRA_TOKEN_SCRIPT" ]]; then
+  echo "Error: The \"$ENTRA_TOKEN_SCRIPT\" file does not exist. Clone or pull the infrastructure repository, or set \"ENTRA_TOKEN_SCRIPT\"." >&2
+  exit 1
+fi
 
+# Hide the "sign-in is required" message, but show any other error.
+STDERR_PATH=$(mktemp)
+trap 'rm -f "$STDERR_PATH"' EXIT
+exit_code=0
+uv run --quiet "$ENTRA_TOKEN_SCRIPT" --no-browser "$@" 2> "$STDERR_PATH" || exit_code=$?
+if [[ "$exit_code" -ne "$EXIT_SIGN_IN_REQUIRED" ]]; then
+  cat "$STDERR_PATH" >&2
+  exit "$exit_code"
+fi
 
-def main() -> int:
-    parser = argparse.ArgumentParser(prog="graphl")
-    parser.add_argument("--account", help="Defaults to the Azure CLI account.")
-    parser.add_argument(
-        "--client",
-        default=MICROSOFT_GRAPH_COMMAND_LINE_TOOLS_CLIENT_ID,
-        help="Defaults to the Microsoft Graph Command Line Tools client.",
-    )
-    parser.add_argument("scopes", nargs="*", help='Defaults to ".default".')
-    parser.add_argument("--interactive", action="store_true", help=argparse.SUPPRESS)
-    args = parser.parse_args()
+account=""
+arguments=("$@")
+for i in "${!arguments[@]}"; do
+  if [[ "${arguments[$i]}" == "--account" ]]; then
+    account="${arguments[$((i + 1))]:-}"
+  elif [[ "${arguments[$i]}" == --account=* ]]; then
+    account="${arguments[$i]#--account=}"
+  fi
+done
+if [[ -z "$account" ]]; then
+  account=$(az account show --query user.name --output tsv)
+fi
 
-    scopes = [
-        scope if "/" in scope else f"{GRAPH_URL}/{scope}" for scope in (args.scopes or [".default"])
-    ]
-    azure_cli_username, tenant_id = get_azure_cli_account()
-    username = args.account or azure_cli_username
-
-    if args.interactive:
-        cache = load_cache()
-        app = create_app(args.client, tenant_id, cache)
-        result = app.acquire_token_interactive(scopes, login_hint=username, timeout=300)
-        return print_token(result, cache)
-
-    os.makedirs(CACHE_DIR, mode=0o700, exist_ok=True)
-    with open(LOCK_PATH, "w") as lock_file:
-        fcntl.flock(lock_file, fcntl.LOCK_EX)
-
-        cache = load_cache()
-        app = create_app(args.client, tenant_id, cache)
-        accounts = app.get_accounts(username=username)
-        if accounts:
-            result = app.acquire_token_silent(scopes, account=accounts[0])
-            if result is not None and "access_token" in result:
-                return print_token(result, cache)
-
-        completed_process = subprocess.run(
-            [
-                os.path.join(SCRIPT_DIR, "with-entra-login-window"),
-                sys.executable,
-                os.path.realpath(__file__),
-                "--interactive",
-                "--account",
-                username,
-                "--client",
-                args.client,
-                *scopes,
-            ],
-            env={**os.environ, "ENTRA_LOGIN_HINT": username},
-            stdout=subprocess.PIPE,
-            text=True,
-        )
-        sys.stdout.write(completed_process.stdout)
-        return completed_process.returncode
-
-
-def get_azure_cli_account() -> tuple[str, str]:
-    try:
-        output = subprocess.run(
-            ["az", "account", "show", "--output", "json"],
-            check=True,
-            stdout=subprocess.PIPE,
-            text=True,
-        ).stdout
-    except subprocess.CalledProcessError:
-        sys.exit('Error: The Azure CLI is not signed in. Run "azl" first.')
-
-    account = json.loads(output)
-    return account["user"]["name"], account["tenantId"]
-
-
-def create_app(
-    client_id: str, tenant_id: str, cache: msal.SerializableTokenCache
-) -> msal.PublicClientApplication:
-    return msal.PublicClientApplication(
-        client_id,
-        authority=f"https://login.microsoftonline.com/{tenant_id}",
-        token_cache=cache,
-    )
-
-
-def load_cache() -> msal.SerializableTokenCache:
-    cache = msal.SerializableTokenCache()
-    if os.path.exists(CACHE_PATH):
-        with open(CACHE_PATH) as cache_file:
-            cache.deserialize(cache_file.read())
-
-    return cache
-
-
-def save_cache(cache: msal.SerializableTokenCache) -> None:
-    os.makedirs(CACHE_DIR, mode=0o700, exist_ok=True)
-    temporary_path = f"{CACHE_PATH}.{os.getpid()}"
-    file_descriptor = os.open(temporary_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(file_descriptor, "w") as cache_file:
-        cache_file.write(cache.serialize())
-    os.replace(temporary_path, CACHE_PATH)
-
-
-def print_token(result: dict, cache: msal.SerializableTokenCache) -> int:
-    if "access_token" not in result:
-        print(
-            f"Error: {result.get('error')}: {result.get('error_description')}", file=sys.stderr
-        )
-        return 1
-
-    if cache.has_state_changed:
-        save_cache(cache)
-
-    print(result["access_token"])
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+ENTRA_LOGIN_HINT="$account" "$DIR/with-entra-login-window" uv run --quiet "$ENTRA_TOKEN_SCRIPT" "$@"
