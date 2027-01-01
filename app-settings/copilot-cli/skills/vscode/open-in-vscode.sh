@@ -12,6 +12,7 @@ newest-first() {
   find "$@" -printf '%T@ %p\n' 2> /dev/null | sort -rn | cut -d ' ' -f 2-
 }
 
+# shellcheck disable=SC2310
 code_cli="$(newest-first "$HOME"/.vscode-server/bin/*/bin/remote-cli/code \
   "$HOME"/.vscode-server/cli/servers/*/server/bin/remote-cli/code | head -n 1 || true)"
 if [[ -z "$code_cli" ]]; then
@@ -26,6 +27,7 @@ if [[ -n "${VSCODE_IPC_HOOK_CLI:-}" && -S "$VSCODE_IPC_HOOK_CLI" ]]; then
 else
   candidates=()
 fi
+# shellcheck disable=SC2310
 while IFS= read -r s; do candidates+=("$s"); done < <(newest-first /run/user/"$(id -u)"/vscode-ipc-*.sock || true)
 
 for s in "${candidates[@]}"; do

@@ -35,6 +35,7 @@ set_hotkey() {
   local key_code="$5"
   local modifiers="$6"
 
+  # shellcheck disable=SC2310
   if [[ "$(get_hotkey_field "$id.enabled")" == "$enabled" ]] \
     && [[ "$(get_hotkey_field "$id.value.parameters.0")" == "$ascii_code" ]] \
     && [[ "$(get_hotkey_field "$id.value.parameters.1")" == "$key_code" ]] \

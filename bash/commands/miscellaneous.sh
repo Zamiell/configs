@@ -277,6 +277,7 @@ alias full-path="readlink -f"
 
 # We do not use a subshell because the "source" would not work.
 get-env() {
+  # shellcheck disable=SC2310
   decrypt "$HOME/.env" || return 1
   # shellcheck source=/dev/null
   source "$HOME/.env"

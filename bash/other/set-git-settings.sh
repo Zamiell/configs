@@ -73,12 +73,14 @@ fi
 # Explicitly setting this to true is necessary for symlinks to be created properly when cloning a
 # repository on Windows. Note that this setting will not actually do anything unless Developer Mode
 # is also enabled: https://learn.microsoft.com/en-us/windows/advanced-settings/developer-mode
+# shellcheck disable=SC2310
 if is-git-bash; then
   if [[ "$(git config --global core.symlinks)" != "true" ]]; then
     echo "Setting Git config: core.symlinks true"
     git config --global core.symlinks true
   fi
 
+  # shellcheck disable=SC2310
   if ! is-developer-mode-enabled; then
     echo "Warning: Developer Mode is not enabled, so Linux-style symbolic links will not work properly. You should turn on Developer Mode. See: https://learn.microsoft.com/en-us/windows/advanced-settings/developer-mode" >&2
   fi
@@ -121,6 +123,7 @@ fi
 # On Windows, we need to tell Git to use the Windows Certificate Store for resolving HTTPS website.
 # This is necessary in situations where self-signed company certificates are present in the Windows
 # Certificate Store.
+# shellcheck disable=SC2310
 if is-git-bash; then
   if [[ "$(git config --global http.sslBackend)" != "schannel" ]]; then
     echo "Setting Git config: http.sslBackend schannel"

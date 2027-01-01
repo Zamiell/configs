@@ -177,7 +177,7 @@ gbd() (
   fi
 
   if [[ "$branch_name_or_number" == "current" ]]; then
-    gswm || return 1
+    gswm
   fi
 
   local current_branch_name
@@ -1102,6 +1102,7 @@ gpro() (
   fi
 
   if [[ "$#" -eq 1 ]]; then
+    # shellcheck disable=SC2310
     gsww "$1" || return 1
   fi
 
@@ -1927,6 +1928,7 @@ gwd() {
       local num_branch_commits
       num_branch_commits=$(git rev-list --count "$merge_base..$branch_name") || return 1
       if [[ "$num_branch_commits" -eq 0 ]]; then
+        # shellcheck disable=SC2310
         gbd "$branch_name" || return 1
       fi
     fi

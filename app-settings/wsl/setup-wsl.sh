@@ -292,6 +292,7 @@ fi
 
 # Set up SSH.
 mkdir -p "$HOME/.ssh"
+# shellcheck disable=SC2310
 if is-james; then
   PRIVATE_KEY_FILE_NAME="id_ed25519"
   PUBLIC_KEY_FILE_NAME="$PRIVATE_KEY_FILE_NAME.pub"
@@ -744,6 +745,7 @@ if [[ ! -d "$REPOSITORIES_DIR/configs" ]]; then
   fi
   (cd "$REPOSITORIES_DIR/configs" && "$HOME/.bun/bin/bun" ci)
 fi
+# shellcheck disable=SC2310
 if is-james; then
   if [[ ! -d "$REPOSITORIES_DIR/notes" ]]; then
     echo "Cloning the \"notes\" repository."
@@ -757,6 +759,7 @@ fi
 
 # Load Git settings.
 "$REPOSITORIES_DIR/configs/bash/other/set-git-settings.sh"
+# shellcheck disable=SC2310
 if is-james; then
   CONFIG_SRC="$REPOSITORIES_DIR/configs/app-settings/ssh/config"
   CONFIG_DST="$HOME/.ssh/config"
@@ -799,6 +802,7 @@ if [[ "$(readlink "$GRAPHL_PATH_DST")" != "$GRAPHL_PATH_SRC" ]]; then
 fi
 
 # Decrypt the age identity.
+# shellcheck disable=SC2310
 if is-james && [[ ! -s "$HOME/.age/key.txt" ]]; then
   echo "Decrypting: $HOME/.age/key.txt"
   mkdir -p "$HOME/.age"
@@ -808,6 +812,7 @@ if is-james && [[ ! -s "$HOME/.age/key.txt" ]]; then
 fi
 
 # Decrypt environment variables.
+# shellcheck disable=SC2310
 if is-james && [[ ! -s "$HOME/.env" ]]; then
   echo "Decrypting: $HOME/.env"
   age --decrypt --identity "$HOME/.age/key.txt" --output "$HOME/.env" "$REPOSITORIES_DIR/secrets/.env.age"
@@ -828,6 +833,7 @@ fi
 # ----------------------
 
 # Install GitHub Copilot CLI settings.
+# shellcheck disable=SC2310
 if is-james; then
   bash "$REPOSITORIES_DIR/configs/app-settings/copilot-cli/copy.sh" --quiet
 fi

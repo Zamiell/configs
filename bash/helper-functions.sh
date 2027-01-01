@@ -155,6 +155,7 @@ assert-in-github-repository() (
 
   assert-in-git-repository
 
+  # shellcheck disable=SC2310
   if ! is-github-repository; then
     echo "Error: The current working directory is not inside a GitHub repository." >&2
     return 1
@@ -863,6 +864,7 @@ get-new-worktree-directory() (
   set -euo pipefail # Exit on errors and undefined variables.
   # "set -e" is ignored when the caller uses "||", so each command must be checked explicitly.
 
+  # shellcheck disable=SC2310
   assert-in-git-repository || return 1
 
   local repo_root
@@ -879,6 +881,7 @@ get-new-worktree-directory() (
   repository_base_name=$(printf '%s' "$repository_name" | sed 's/[0-9]*$//')
 
   local main_branch_name
+  # shellcheck disable=SC2310
   main_branch_name=$(get-main-branch-name) || return 1
 
   local suffix=2
@@ -1273,6 +1276,7 @@ set-git-identity() (
 
   local user_email
   user_email=$(git config user.email)
+  # shellcheck disable=SC2310
   if is-github-repository; then
     if [[ "$user_email" != *@users.noreply.github.com ]]; then
       echo "Error: You are trying to commit to a GitHub repository with an email of \"$user_email\", which might be a mistake." >&2
@@ -1283,13 +1287,9 @@ set-git-identity() (
       echo "Work repository detected; setting the git config for this repository to your full name and work email."
 
       local full_name
-      if ! full_name=$(get-full-name); then
-        return 1
-      fi
+      full_name=$(get-full-name)
       local work_email
-      if ! work_email=$(get-work-email); then
-        return 1
-      fi
+      work_email=$(get-work-email)
 
       git config user.name "$full_name"
       git config user.email "$work_email"

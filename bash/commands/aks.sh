@@ -247,20 +247,21 @@ EOF
     local activation_response
     local activation_status
 
-    akspim-resolve-environment "$env_name"
+    # shellcheck disable=SC2310
+    akspim-resolve-environment "$env_name" || return 1
 
     akspim-info "Submitting activation for $env_name..."
     akspim-info "Subscription: $env_subscription, Cluster: $env_cluster_name"
 
-    az account set --subscription "$env_subscription" > /dev/null
+    az account set --subscription "$env_subscription" > /dev/null || return 1
 
     # The Windows "az.exe" emits CRLF when invoked from WSL, which corrupts URLs built from these values.
-    scope=$(az aks show --resource-group "$env_resource_group" --name "$env_cluster_name" --query id --output tsv | tr -d '\r')
-    principal_id=$(az ad signed-in-user show --query id --output tsv | tr -d '\r')
+    scope=$(az aks show --resource-group "$env_resource_group" --name "$env_cluster_name" --query id --output tsv | tr -d '\r') || return 1
+    principal_id=$(az ad signed-in-user show --query id --output tsv | tr -d '\r') || return 1
 
     eligibility_json=$(az rest \
       --method get \
-      --url "https://management.azure.com${scope}/providers/Microsoft.Authorization/roleEligibilityScheduleInstances?api-version=2020-10-01&%24filter=asTarget()")
+      --url "https://management.azure.com${scope}/providers/Microsoft.Authorization/roleEligibilityScheduleInstances?api-version=2020-10-01&%24filter=asTarget()") || return 1
 
     role_definition_id=$(echo "$eligibility_json" | jq -r --arg role_name "$role_name" '.value[] | select(.properties.expandedProperties.roleDefinition.displayName == $role_name) | .properties.roleDefinitionId' | head -n 1)
     linked_schedule_id=$(echo "$eligibility_json" | jq -r --arg role_name "$role_name" '.value[] | select(.properties.expandedProperties.roleDefinition.displayName == $role_name) | .properties.roleEligibilityScheduleId' | head -n 1)
@@ -270,7 +271,8 @@ EOF
       return 1
     fi
 
-    request_id=$(akspim-generate-guid)
+    # shellcheck disable=SC2310
+    request_id=$(akspim-generate-guid) || return 1
     start_time=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
     activation_response=$(az rest \
@@ -308,20 +310,21 @@ EOF
     local deactivation_response
     local deactivation_status
 
-    akspim-resolve-environment "$env_name"
+    # shellcheck disable=SC2310
+    akspim-resolve-environment "$env_name" || return 1
 
     akspim-info "Submitting deactivation for $env_name..."
     akspim-info "Subscription: $env_subscription, Cluster: $env_cluster_name"
 
-    az account set --subscription "$env_subscription" > /dev/null
+    az account set --subscription "$env_subscription" > /dev/null || return 1
 
     # The Windows "az.exe" emits CRLF when invoked from WSL, which corrupts URLs built from these values.
-    scope=$(az aks show --resource-group "$env_resource_group" --name "$env_cluster_name" --query id --output tsv | tr -d '\r')
-    principal_id=$(az ad signed-in-user show --query id --output tsv | tr -d '\r')
+    scope=$(az aks show --resource-group "$env_resource_group" --name "$env_cluster_name" --query id --output tsv | tr -d '\r') || return 1
+    principal_id=$(az ad signed-in-user show --query id --output tsv | tr -d '\r') || return 1
 
     eligibility_json=$(az rest \
       --method get \
-      --url "https://management.azure.com${scope}/providers/Microsoft.Authorization/roleEligibilityScheduleInstances?api-version=2020-10-01&%24filter=asTarget()")
+      --url "https://management.azure.com${scope}/providers/Microsoft.Authorization/roleEligibilityScheduleInstances?api-version=2020-10-01&%24filter=asTarget()") || return 1
 
     role_definition_id=$(echo "$eligibility_json" | jq -r --arg role_name "$role_name" '.value[] | select(.properties.expandedProperties.roleDefinition.displayName == $role_name) | .properties.roleDefinitionId' | head -n 1)
     linked_schedule_id=$(echo "$eligibility_json" | jq -r --arg role_name "$role_name" '.value[] | select(.properties.expandedProperties.roleDefinition.displayName == $role_name) | .properties.roleEligibilityScheduleId' | head -n 1)
@@ -331,7 +334,8 @@ EOF
       return 1
     fi
 
-    request_id=$(akspim-generate-guid)
+    # shellcheck disable=SC2310
+    request_id=$(akspim-generate-guid) || return 1
 
     deactivation_response=$(az rest \
       --method put \
@@ -445,12 +449,16 @@ EOF
       akspim-info "Submitting deactivation requests for all environments..."
       echo
 
+      # shellcheck disable=SC2310
       akspim-submit-deactivation-request dev || true
       echo
+      # shellcheck disable=SC2310
       akspim-submit-deactivation-request stg || true
       echo
+      # shellcheck disable=SC2310
       akspim-submit-deactivation-request prod || true
       echo
+      # shellcheck disable=SC2310
       akspim-submit-deactivation-request sbox || true
       return 0
     fi
@@ -463,9 +471,13 @@ EOF
     akspim-info "Submitting activation requests for all environments..."
     echo
 
+    # shellcheck disable=SC2310
     akspim-submit-activation-request dev || true
+    # shellcheck disable=SC2310
     akspim-submit-activation-request stg || true
+    # shellcheck disable=SC2310
     akspim-submit-activation-request prod || true
+    # shellcheck disable=SC2310
     akspim-submit-activation-request sbox || true
 
     echo
