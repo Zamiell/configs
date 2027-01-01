@@ -189,6 +189,7 @@ assert-main-branch() (
 # copy in the "secrets" repository if needed.
 get-age-identity-path() (
   set -euo pipefail # Exit on errors and undefined variables.
+  # "set -e" is ignored when the caller uses "||", so each command must be checked explicitly.
 
   local secrets_path="$1"
   local identity_path="$HOME/.age/key.txt"
@@ -200,8 +201,8 @@ get-age-identity-path() (
     local tmp_file
     tmp_file=$(mktemp)
     trap 'rm -f "$tmp_file"' EXIT
-    age --decrypt --output "$tmp_file" "$secrets_path/key.txt.age"
-    mv "$tmp_file" "$identity_path"
+    age --decrypt --output "$tmp_file" "$secrets_path/key.txt.age" || exit 1
+    mv "$tmp_file" "$identity_path" || exit 1
   fi
 
   echo "$identity_path"

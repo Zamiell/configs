@@ -160,6 +160,7 @@ csf() (
 
 decrypt() (
   set -euo pipefail # Exit on errors and undefined variables.
+  # "set -e" is ignored when the caller uses "||", so each command must be checked explicitly.
 
   if ! command -v age &> /dev/null; then
     echo "Error: age is required to get/set secrets. If you are on Windows, you can install it with: winget install --exact --id FiloSottile.age" >&2
@@ -187,15 +188,15 @@ decrypt() (
   file_name=$(basename "$file_path")
   local age_path="$secrets_path/$file_name.age"
 
-  git -C "$secrets_path" pull --rebase --quiet
+  git -C "$secrets_path" pull --rebase --quiet || exit 1
 
   local identity_path
-  identity_path=$(get-age-identity-path "$secrets_path")
+  identity_path=$(get-age-identity-path "$secrets_path") || exit 1
 
   local tmp_file
   tmp_file=$(mktemp)
   trap 'rm -f "$tmp_file"' EXIT
-  age --decrypt --identity "$identity_path" --output "$tmp_file" "$age_path"
+  age --decrypt --identity "$identity_path" --output "$tmp_file" "$age_path" || exit 1
   if [[ -f "$file_path" ]] && cmp --silent "$file_path" "$tmp_file"; then
     echo "Error: The content of \"$age_path\" is already decrypted in \"$file_path\". Nothing to do." >&2
     exit 1
@@ -207,6 +208,7 @@ decrypt() (
 
 encrypt() (
   set -euo pipefail # Exit on errors and undefined variables.
+  # "set -e" is ignored when the caller uses "||", so each command must be checked explicitly.
 
   if ! command -v age &> /dev/null; then
     echo "Error: age is required to get/set secrets. If you are on Windows, you can install it with: winget install --exact --id FiloSottile.age" >&2
@@ -239,26 +241,26 @@ encrypt() (
   file_name=$(basename "$file_path")
   local age_path="$secrets_path/$file_name.age"
 
-  git -C "$secrets_path" pull --rebase --quiet
+  git -C "$secrets_path" pull --rebase --quiet || exit 1
 
   if [[ -f "$age_path" ]]; then
     local identity_path
-    identity_path=$(get-age-identity-path "$secrets_path")
+    identity_path=$(get-age-identity-path "$secrets_path") || exit 1
 
     local tmp_file
     tmp_file=$(mktemp)
     trap 'rm -f "$tmp_file"' EXIT
-    age --decrypt --identity "$identity_path" --output "$tmp_file" "$age_path"
+    age --decrypt --identity "$identity_path" --output "$tmp_file" "$age_path" || exit 1
     if cmp --silent "$file_path" "$tmp_file"; then
       echo "Error: The content of \"$file_path\" is already encrypted in \"$age_path\". Nothing to do." >&2
       exit 1
     fi
   fi
 
-  age --encrypt --recipients-file "$secrets_path/key.txt.pub" --output "$age_path" "$file_path"
-  git -C "$secrets_path" add --all
-  git -C "$secrets_path" commit --message update
-  git -C "$secrets_path" push
+  age --encrypt --recipients-file "$secrets_path/key.txt.pub" --output "$age_path" "$file_path" || exit 1
+  git -C "$secrets_path" add --all || exit 1
+  git -C "$secrets_path" commit --message update || exit 1
+  git -C "$secrets_path" push || exit 1
   echo "Successfully encrypted: $file_path --> $age_path"
 )
 
