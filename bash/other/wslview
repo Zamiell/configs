@@ -10,7 +10,23 @@ if [[ $# -eq 0 ]]; then
   exit 1
 fi
 
+# Entra ID sign-ins from any tool (e.g. "az login" from a coding agent) open in the same dedicated
+# Edge profile as "azl". Otherwise, the MFA session cookie lands in the default profile and the next
+# "azl" prompts for MFA again.
+EDGE_PATH="/mnt/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
+AZ_LOGIN_PROFILE_DIR="C:\\Users\\$USER\\AppData\\Local\\Microsoft\\Edge\\User Data AzLogin"
+
 for target in "$@"; do
+  if [[ "$target" == "https://login.microsoftonline.com/"* ]] && [[ -x "$EDGE_PATH" ]]; then
+    "$EDGE_PATH" \
+      "--user-data-dir=$AZ_LOGIN_PROFILE_DIR" \
+      --profile-directory=Default \
+      --no-first-run \
+      --new-window \
+      "$target" > /dev/null 2>&1 &
+    continue
+  fi
+
   if [[ -e "$target" ]]; then
     target=$(wslpath -w "$target")
   else

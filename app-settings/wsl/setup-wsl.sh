@@ -761,10 +761,13 @@ CONFIGS_REPO_PATH="$HOME/repositories/configs"
 source "$CONFIGS_REPO_PATH/bash/bashrc.sh"' >> "$BASHRC_PATH"
 fi
 
-# Install the wslview shim. (See the comments in the "wslview" script.)
-if [[ ! -x "$HOME/.local/bin/wslview" ]]; then
+# Install the wslview shim. (See the comments in the "wslview" script.) Use a symlink so that changes
+# to the script take effect without running this script again.
+WSLVIEW_PATH_SRC="$REPOSITORIES_DIR/configs/bash/other/wslview"
+WSLVIEW_PATH_DST="$HOME/.local/bin/wslview"
+if [[ "$(readlink "$WSLVIEW_PATH_DST")" != "$WSLVIEW_PATH_SRC" ]]; then
   echo "Installing wslview."
-  cp "$REPOSITORIES_DIR/configs/bash/other/wslview" "$HOME/.local/bin/wslview"
+  ln --symbolic --force "$WSLVIEW_PATH_SRC" "$WSLVIEW_PATH_DST"
 fi
 
 # Decrypt the age identity.

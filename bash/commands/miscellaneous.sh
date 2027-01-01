@@ -59,7 +59,6 @@ import sys
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 url = sys.argv[1]
-user = os.environ["USER"]
 username, domain = os.environ["AZL_WORK_EMAIL"].split("@", 1)
 login_hint = f"{username}az@{domain}"
 parts = urlsplit(url)
@@ -72,18 +71,8 @@ if not any(key == "login_hint" for key, _ in query):
     query.append(("login_hint", login_hint))
 url = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
 
-subprocess.Popen(
-    [
-        "/mnt/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-        f"--user-data-dir=C:\\Users\\{user}\\AppData\\Local\\Microsoft\\Edge\\User Data AzLogin",
-        "--profile-directory=Default",
-        "--no-first-run",
-        "--new-window",
-        url,
-    ],
-    stdout=subprocess.DEVNULL,
-    stderr=subprocess.DEVNULL,
-)
+# The "wslview" shim opens Entra ID sign-in pages in the dedicated Edge profile.
+subprocess.run(["wslview", url], check=True)
 PY
 BROWSER
 
