@@ -22,6 +22,9 @@
   // Allow "vscode://file/..." links to open files without a security prompt.
   "security.promptForLocalFileProtocolHandling": false,
 
+  // Only forward ports that are printed to the terminal, since agents open many incidental ports.
+  "remote.autoForwardPortsSource": "hybrid",
+
   // By default, the window title will be the name of the current file instead of the workspace.
   "window.title": "${rootName}",
 
