@@ -41,10 +41,12 @@ You are the parent session. Do not start the task yourself.
 
 3. Remove the task from your own plan and todos. From now on, treat it as out of scope for this session.
 
-4. Reply with the status line, then this command, in a code block, so that the user can paste it into a new terminal:
+4. Start the new session. Run this from the directory where the new session should start:
 
    ```text
-   copilot --session-id=<the new session UUID> --name=split-<short-kebab-name> -i 'You are split from session <your session ID>. Read <absolute path of the brief>. The "Your only job" section is your entire task.'
+   ~/.copilot/skills/split/split.sh <the new session UUID> <short-kebab-name> <your session ID> <absolute path of the brief>
    ```
+
+   In Windows Terminal on WSL, it opens a new tab that runs `copilot`. Otherwise, it prints a command. Reply with the status line. If the script printed a command, put that command in a code block so that the user can paste it into a new terminal.
 
 5. Then continue the parent's original task, if any work on it is left.
