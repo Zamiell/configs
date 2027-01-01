@@ -40,6 +40,12 @@
   // Enable blank new files (similar to the "blank new tab" Chrome extension).
   "workbench.editor.empty.hint": "hidden",
 
+  // Copilot Chat assigns its own language to files like "copilot-instructions.md", which bypasses
+  // the Markdown-specific settings (e.g. the formatter).
+  "files.associations": {
+    "*.md": "markdown"
+  },
+
   // Extension settings
   "claudeCode.preferredLocation": "panel",
   "gitblame.commitUrl.perHostnameOverride": {
