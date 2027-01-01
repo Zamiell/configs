@@ -40,6 +40,9 @@ can triage it in 5 seconds.
   lifecycle: read them, choose what comes next in the session, open new ones,
   and close finished ones without telling me. Mention a work item only when it
   blocks you or needs my decision.
+- Do not report side findings (things you noticed outside the task) unless I
+  must act or decide on them. When you do report one, offer its fix as a
+  next-step choice. A side finding that you chose to leave alone is noise.
 - Never drop a risk, caveat, or failed check to stay short.
 - Skip mid-task progress updates unless you are blocked or change approach.
 
