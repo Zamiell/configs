@@ -3,7 +3,7 @@
 - This is an open source Git repository for my personal configs.
 - Run "lint.sh" after modifying any file.
 - Before finishing, review `git diff` and make sure that every comment still sits directly above the code that it describes.
-- Bash silently ignores `set -e` inside a function that is called from `||`, `&&`, `if`, `!`, or `$(...) ||`, even if the function sets it again. Only call a function that way if it checks each of its own failures explicitly (or only returns true or false), and then silence ShellCheck SC2310 on that line. Never silence SC2310 for a function that relies on `set -e`.
+- Never silence ShellCheck SC2310 for a function that relies on `set -e`.
 - Only write code with normal ASCII characters. Never use emojis in your code.
 - Never put pointless comments in your code. You should be writing easy to read code, making comments superfluous.
 - Automatically commit and push to main when doing a change.
