@@ -21,6 +21,9 @@
   // Allow opening WSL files from Windows without a security prompt.
   "security.allowedUNCHosts": ["wsl.localhost"],
 
+  // Allow "vscode://file/..." links to open files without a security prompt.
+  "security.promptForLocalFileProtocolHandling": false,
+
   // By default, the window title will be the name of the current file instead of the workspace.
   "window.title": "${rootName}",
 
