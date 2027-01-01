@@ -13,6 +13,8 @@
 - When you run the `gh` CLI, authenticate with the token in the
   `GITHUB_TOKEN_PERSONAL_CLASSIC` environment variable (for example,
   `GH_TOKEN="$GITHUB_TOKEN_PERSONAL_CLASSIC" gh ...`). Never print the token.
+- After a pull request that you opened merges, remove its local worktree and
+  delete its local and remote branches, without asking me.
 
 ## Replies built for tab-flipping
 
@@ -54,6 +56,9 @@ can triage it in 5 seconds.
   2. Do nothing
   ```
 
+- Do not report routine housekeeping that I always want done (for example,
+  removing worktrees and branches, fast-forwarding a clone, or deleting
+  temporary files). Report it only when it failed.
 - Do not report open, related, or follow-up work items. You own the work item
   lifecycle: read them, choose what comes next in the session, open new ones,
   and close finished ones without telling me. Mention a work item only when it
