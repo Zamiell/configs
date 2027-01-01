@@ -250,6 +250,11 @@ sudo apt-get install -qq --yes podman
 # Phase 6 - Network
 # -----------------
 
+# Install the driver for the Broadcom BCM4360 WiFi card, which is used by older MacBooks.
+if grep --quiet --recursive --include=uevent "PCI_ID=14E4:43A0" /sys/devices; then
+  sudo apt-get install -qq --yes linux-headers-generic broadcom-sta-dkms
+fi
+
 # On Ubuntu, Netplan is the default system for configuring network interfaces, but Cinnamon's network
 # applet only shows connections that are managed by NetworkManager. Thus, we need to pass control to
 # NetworkManager. This will kill network connectivity until the next reboot, so we must do this as
