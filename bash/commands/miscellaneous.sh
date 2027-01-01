@@ -428,21 +428,6 @@ o() (
   echo "$url"
 )
 
-# "oc" is short for "opencode".
-alias oc="opencode"
-
-# Turn off OpenCode prompts. Subcommands other than "run" reject "--auto".
-opencode() {
-  if [[ $# -eq 0 || $1 == -* || -d $1 ]]; then
-    command opencode --auto "$@"
-  elif [[ $1 == "run" ]]; then
-    shift
-    command opencode run --auto "$@"
-  else
-    command opencode "$@"
-  fi
-}
-
 papercut() (
   set -euo pipefail # Exit on errors and undefined variables.
 
