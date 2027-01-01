@@ -99,3 +99,17 @@ else
   install --mode=755 "$TIMING_SCRIPT_PATH_SRC" "$TIMING_SCRIPT_PATH_DST"
   echo "Successfully updated: $TIMING_SCRIPT_PATH_DST"
 fi
+
+# Third, handle the skills. Copy every file so that helper scripts are included, and keep the file
+# modes so that they stay executable.
+while IFS= read -r -d '' SKILL_FILE_PATH_SRC; do
+  SKILL_FILE_PATH_DST="$HOME/.copilot/skills/${SKILL_FILE_PATH_SRC#"$DIR/skills/"}"
+
+  if [[ -f "$SKILL_FILE_PATH_DST" ]] && cmp --silent "$SKILL_FILE_PATH_SRC" "$SKILL_FILE_PATH_DST"; then
+    echo-already-up-to-date "$SKILL_FILE_PATH_DST"
+  else
+    show-diff "$SKILL_FILE_PATH_SRC" "$SKILL_FILE_PATH_DST"
+    install -D --mode="$(stat --format=%a "$SKILL_FILE_PATH_SRC")" "$SKILL_FILE_PATH_SRC" "$SKILL_FILE_PATH_DST"
+    echo "Successfully updated: $SKILL_FILE_PATH_DST"
+  fi
+done < <(find "$DIR/skills" -type f -print0)
