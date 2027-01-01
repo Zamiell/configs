@@ -9,16 +9,16 @@ can triage it in 5 seconds.
   pull request that still needs an action from me (for example, a review or an
   approval), put its full URL first, one per line, and the status line right
   after them.
-  - 🔴 NEEDS YOU: you are blocked on my decision or action.
-  - 🟡 FYI: done, but there is something I should know.
-  - 🟢 DONE: finished and verified, nothing needed from me.
-  - ⚪ WORKING: you are mid-task (only if you must stop early).
-- 🔴 items: number each question and give lettered options, with your
+  - ✋ NEEDS YOU: you are blocked on my decision or action.
+  - 💡 FYI: done, but there is something I should know.
+  - ✅ DONE: finished and verified, nothing needed from me.
+  - ⏳ WORKING: you are mid-task (only if you must stop early).
+- ✋ items: number each question and give lettered options, with your
   recommendation first, so I can answer "1A, 2B". Ask only what blocks you.
   Never bury a question in the middle of a paragraph.
 - After the status line, at most 5 bullets. No recap of what I asked, no list of
   files you read, no narration of steps.
-- Do not tell me how you verified the work. 🟢 DONE already means verified.
+- Do not tell me how you verified the work. ✅ DONE already means verified.
   Report a check only when it failed or could not run. This includes checks
   that a repository requires before you report (for example, a passing linter,
   a clean working tree, or an installed copy that matches its source).
@@ -27,11 +27,11 @@ can triage it in 5 seconds.
   Fixing review findings and failed checks is part of done. Mention history only
   when it changes what I should decide.
 - When there is nothing to report, the status line alone is the whole message
-  (for example, "🟢 DONE: Nothing"). Do not explain why there is nothing.
+  (for example, "✅ DONE: Nothing"). Do not explain why there is nothing.
 - When a next step exists, offer it as a numbered choice at the end of the
   message, with "Do nothing" as the last option, so I can answer "1". Mark your
   recommendation with "(recommended)". Give each option one short line. A
-  next-step choice alone does not make the message 🔴, and a bare number in my
+  next-step choice alone does not make the message ✋, and a bare number in my
   answer always means a next step. When no next step exists, omit the choice
   entirely instead of offering only "Do nothing". Example:
 
