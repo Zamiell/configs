@@ -46,7 +46,7 @@ if [[ "$RUN" == "true" ]]; then
 fi
 
 if [[ -n "${WT_SESSION:-}" && -n "${WSL_DISTRO_NAME:-}" ]] && command -v wt.exe &> /dev/null; then
-  if wt.exe -w 0 new-tab --title "$NAME" --suppressApplicationTitle wsl.exe -d "$WSL_DISTRO_NAME" --cd "$PWD" --exec "$SCRIPT_PATH" --run "$@"; then
+  if wt.exe -w 0 new-tab --title "$NAME" wsl.exe -d "$WSL_DISTRO_NAME" --cd "$PWD" --exec "$SCRIPT_PATH" --run "$@"; then
     echo "Opened a new Windows Terminal tab for session: $CHILD_SESSION_ID"
     exit 0
   fi
