@@ -202,15 +202,8 @@ fi
 mkdir -p "$HOME/.config/autostart"
 cp "$CONFIGS_PATH/app-settings/autokey/autokey-gtk.desktop" "$HOME/.config/autostart/"
 
-# --------------------------------
-# Phase 4 - Uninstall Applications
-# --------------------------------
-
-sudo apt-get purge --yes byobu # Byobu Terminal
-sudo apt-get autoremove --yes
-
 # ------------------------------
-# Phase 5 - Install Applications
+# Phase 4 - Install Applications
 # ------------------------------
 
 # Install Google Chrome.
@@ -247,7 +240,7 @@ fi
 sudo apt-get install -qq --yes podman
 
 # -----------------
-# Phase 6 - Network
+# Phase 5 - Network
 # -----------------
 
 # Install the driver for the Broadcom BCM4360 WiFi card, which is used by older MacBooks.
