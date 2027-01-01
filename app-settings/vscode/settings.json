@@ -60,7 +60,10 @@
   "yamlLintFix.yamllintPath": "C:\\Users\\jnesta\\AppData\\Roaming\\Python\\Python314\\Scripts\\yamllint.exe",
   "[markdown]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode",
-    "editor.formatOnSave": true
+    "editor.formatOnSave": true,
+    // Prettier does not break long lines in Markdown by default. This only applies to files that do
+    // not have a Prettier config file, since config files take precedence over VSCode settings.
+    "prettier.proseWrap": "always"
   },
 
   // --------------------------------
