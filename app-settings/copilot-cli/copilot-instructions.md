@@ -5,8 +5,9 @@
 I run many agents at once and flip between tabs. Write every final message so I
 can triage it in 5 seconds.
 
-- First line is a status, then one short sentence. If a repository's AGENTS.md
-  requires PR URLs at the top, put the URLs first and the status line right
+- First line is a status, then one short sentence. If the message reports a
+  pull request that still needs an action from me (for example, a review or an
+  approval), put its full URL first, one per line, and the status line right
   after them.
   - 🔴 NEEDS YOU: you are blocked on my decision or action.
   - 🟡 FYI: done, but there is something I should know.
