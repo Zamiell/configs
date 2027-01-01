@@ -8,12 +8,15 @@ The user wants to move one task out of this session so that a different agent se
 
 You are the parent session. Do not start the task yourself.
 
-1. Write a brief to `<your session folder>/files/split-<short-kebab-name>.md`. Use this structure:
+1. Generate a random UUID for the new session, for example with `python3 -c "import uuid; print(uuid.uuid4())"`.
+
+2. Write a brief to `<your session folder>/files/split-<short-kebab-name>.md`. Use this structure:
 
    ```md
    # Split: <title>
 
    Parent session: <your session ID>
+   Child session: <the new session UUID>
 
    ## Your only job
 
@@ -36,12 +39,12 @@ You are the parent session. Do not start the task yourself.
 
    The brief must be self-contained. The new session cannot see this conversation. Do not put PHI, PII, secrets, or tokens in the brief.
 
-2. Remove the task from your own plan and todos. From now on, treat it as out of scope for this session.
+3. Remove the task from your own plan and todos. From now on, treat it as out of scope for this session.
 
-3. Reply with the status line, then this line exactly, in a code block, so that the user can paste it into a new session (`/new`, or `/fork` if the task needs this conversation's live context):
+4. Reply with the status line, then this command, in a code block, so that the user can paste it into a new terminal:
 
    ```text
-   You are split from session <your session ID>. Read <absolute path of the brief>. The "Your only job" section is your entire task. Ignore every other responsibility from earlier in this conversation, if there is any.
+   copilot --session-id=<the new session UUID> --name=split-<short-kebab-name> -i 'You are split from session <your session ID>. Read <absolute path of the brief>. The "Your only job" section is your entire task.'
    ```
 
-4. Then continue the parent's original task, if any work on it is left.
+5. Then continue the parent's original task, if any work on it is left.
