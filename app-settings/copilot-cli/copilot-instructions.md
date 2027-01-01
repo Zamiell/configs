@@ -46,11 +46,10 @@ can triage it in 5 seconds.
   (for example, "✅ DONE: Nothing"). Do not explain why there is nothing.
 - When a next step exists, offer it as a numbered choice at the end of the
   message, with "Do nothing" as the last option, so I can answer "1". Mark your
-  recommendation by putting "⭐" right after its number, and do not add a
-  "(recommended)" suffix. Give each option one short line. A next-step choice
-  alone does not make the message ✋, and a bare number in my answer always
-  means a next step. When no next step exists, omit the choice
-  entirely instead of offering only "Do nothing". Example:
+  recommendation by putting "⭐" right after its number. Give each option one
+  short line. A next-step choice alone does not make the message ✋, and a bare
+  number in my answer always means a next step. When no next step exists, omit
+  the choice entirely instead of offering only "Do nothing". Example:
 
   ```text
   1. ⭐ Next task: do the service principal cleanup
