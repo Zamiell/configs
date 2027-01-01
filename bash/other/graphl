@@ -1,0 +1,140 @@
+#!/opt/az/bin/python3
+
+# "graphl" is short for "Graph login". It prints a Microsoft Graph access token for the account that
+# the Azure CLI is signed in as (see "azl"). Use it for the scopes that the Azure CLI token does not
+# have, e.g. "RoleManagement.Read.Directory" for Entra ID PIM schedules.
+#
+# The token cache is shared by every shell, so concurrent callers wait for a single sign-in and then
+# reuse it. A browser opens only when Entra ID requires a new sign-in (e.g. due to a Conditional
+# Access sign-in frequency policy).
+#
+# Usage:
+#   graphl [scope...]
+#   curl --header "Authorization: Bearer $(graphl)" https://graph.microsoft.com/v1.0/me
+#
+# The shebang uses the Python interpreter of the Azure CLI because it bundles MSAL.
+
+import argparse
+import fcntl
+import json
+import os
+import subprocess
+import sys
+
+import msal
+
+MICROSOFT_GRAPH_COMMAND_LINE_TOOLS_CLIENT_ID = "14d82eec-204b-4c2f-b7e8-296a70dab67e"
+GRAPH_URL = "https://graph.microsoft.com"
+CACHE_DIR = os.path.join(
+    os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "graphl"
+)
+CACHE_PATH = os.path.join(CACHE_DIR, "msal_token_cache.json")
+LOCK_PATH = os.path.join(CACHE_DIR, "lock")
+SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="graphl")
+    parser.add_argument("scopes", nargs="*", help='Defaults to ".default".')
+    parser.add_argument("--interactive", action="store_true", help=argparse.SUPPRESS)
+    args = parser.parse_args()
+
+    scopes = [
+        scope if "://" in scope else f"{GRAPH_URL}/{scope}"
+        for scope in (args.scopes or [".default"])
+    ]
+    username, tenant_id = get_azure_cli_account()
+
+    if args.interactive:
+        cache = load_cache()
+        app = create_app(tenant_id, cache)
+        result = app.acquire_token_interactive(scopes, login_hint=username, timeout=300)
+        return print_token(result, cache)
+
+    os.makedirs(CACHE_DIR, mode=0o700, exist_ok=True)
+    with open(LOCK_PATH, "w") as lock_file:
+        fcntl.flock(lock_file, fcntl.LOCK_EX)
+
+        cache = load_cache()
+        app = create_app(tenant_id, cache)
+        accounts = app.get_accounts(username=username)
+        if accounts:
+            result = app.acquire_token_silent(scopes, account=accounts[0])
+            if result is not None and "access_token" in result:
+                return print_token(result, cache)
+
+        completed_process = subprocess.run(
+            [
+                os.path.join(SCRIPT_DIR, "with-entra-login-window"),
+                sys.executable,
+                os.path.realpath(__file__),
+                "--interactive",
+                *scopes,
+            ],
+            env={**os.environ, "ENTRA_LOGIN_HINT": username},
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        sys.stdout.write(completed_process.stdout)
+        return completed_process.returncode
+
+
+def get_azure_cli_account() -> tuple[str, str]:
+    try:
+        output = subprocess.run(
+            ["az", "account", "show", "--output", "json"],
+            check=True,
+            stdout=subprocess.PIPE,
+            text=True,
+        ).stdout
+    except subprocess.CalledProcessError:
+        sys.exit('Error: The Azure CLI is not signed in. Run "azl" first.')
+
+    account = json.loads(output)
+    return account["user"]["name"], account["tenantId"]
+
+
+def create_app(
+    tenant_id: str, cache: msal.SerializableTokenCache
+) -> msal.PublicClientApplication:
+    return msal.PublicClientApplication(
+        MICROSOFT_GRAPH_COMMAND_LINE_TOOLS_CLIENT_ID,
+        authority=f"https://login.microsoftonline.com/{tenant_id}",
+        token_cache=cache,
+    )
+
+
+def load_cache() -> msal.SerializableTokenCache:
+    cache = msal.SerializableTokenCache()
+    if os.path.exists(CACHE_PATH):
+        with open(CACHE_PATH) as cache_file:
+            cache.deserialize(cache_file.read())
+
+    return cache
+
+
+def save_cache(cache: msal.SerializableTokenCache) -> None:
+    os.makedirs(CACHE_DIR, mode=0o700, exist_ok=True)
+    temporary_path = f"{CACHE_PATH}.{os.getpid()}"
+    file_descriptor = os.open(temporary_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(file_descriptor, "w") as cache_file:
+        cache_file.write(cache.serialize())
+    os.replace(temporary_path, CACHE_PATH)
+
+
+def print_token(result: dict, cache: msal.SerializableTokenCache) -> int:
+    if "access_token" not in result:
+        print(
+            f"Error: {result.get('error')}: {result.get('error_description')}", file=sys.stderr
+        )
+        return 1
+
+    if cache.has_state_changed:
+        save_cache(cache)
+
+    print(result["access_token"])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

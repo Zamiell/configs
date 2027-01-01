@@ -770,6 +770,15 @@ if [[ "$(readlink "$WSLVIEW_PATH_DST")" != "$WSLVIEW_PATH_SRC" ]]; then
   ln --symbolic --force "$WSLVIEW_PATH_SRC" "$WSLVIEW_PATH_DST"
 fi
 
+# Install "graphl" on the PATH so that non-interactive shells (e.g. coding agents) can run it. (See
+# the comments in the "graphl" script.)
+GRAPHL_PATH_SRC="$REPOSITORIES_DIR/configs/bash/other/graphl"
+GRAPHL_PATH_DST="$HOME/.local/bin/graphl"
+if [[ "$(readlink "$GRAPHL_PATH_DST")" != "$GRAPHL_PATH_SRC" ]]; then
+  echo "Installing graphl."
+  ln --symbolic --force "$GRAPHL_PATH_SRC" "$GRAPHL_PATH_DST"
+fi
+
 # Decrypt the age identity.
 if is-james && [[ ! -s "$HOME/.age/key.txt" ]]; then
   echo "Decrypting: $HOME/.age/key.txt"
