@@ -27,6 +27,11 @@
     "command": "betterOpenFile.openFile"
   },
   {
+    "key": "ctrl+s",
+    "command": "betterOpenFile.saveFile",
+    "when": "resourceScheme == untitled"
+  },
+  {
     "key": "ctrl+shift+alt+c",
     "command": "copyRelativeFilePath" // File: Copy Path of Relative File
   }
