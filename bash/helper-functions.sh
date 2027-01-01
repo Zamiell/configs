@@ -860,11 +860,12 @@ get-merge-base() (
 
 get-new-worktree-directory() (
   set -euo pipefail # Exit on errors and undefined variables.
+  # "set -e" is ignored when the caller uses "||", so each command must be checked explicitly.
 
-  assert-in-git-repository
+  assert-in-git-repository || return 1
 
   local repo_root
-  repo_root=$(git rev-parse --show-toplevel)
+  repo_root=$(git rev-parse --show-toplevel) || return 1
 
   local repositories_directory
   repositories_directory=$(dirname "$repo_root")
@@ -877,7 +878,7 @@ get-new-worktree-directory() (
   repository_base_name=$(printf '%s' "$repository_name" | sed 's/[0-9]*$//')
 
   local main_branch_name
-  main_branch_name=$(get-main-branch-name)
+  main_branch_name=$(get-main-branch-name) || return 1
 
   local suffix=2
   local new_worktree_directory
@@ -891,7 +892,7 @@ get-new-worktree-directory() (
     ((suffix++))
   done
 
-  git worktree add --detach "$new_worktree_directory" "$main_branch_name" > /dev/null
+  git worktree add --detach "$new_worktree_directory" "$main_branch_name" > /dev/null || return 1
 
   echo "$new_worktree_directory"
 )

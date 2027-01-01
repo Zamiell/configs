@@ -140,8 +140,9 @@ gbcp() (
 # Use "current" to run "gswm" before deleting the current branch.
 gbd() (
   set -euo pipefail # Exit on errors and undefined variables.
+  # "set -e" is ignored when the caller uses "||", so each command must be checked explicitly.
 
-  assert-in-git-repository
+  assert-in-git-repository || return 1
 
   local branch_name_or_number=""
   local only_local="false"
@@ -161,13 +162,13 @@ gbd() (
 
   local branch_name
   if [[ "$branch_name_or_number" == "current" ]]; then
-    branch_name=$(git branch --show-current)
+    branch_name=$(git branch --show-current) || return 1
     if [[ -z "$branch_name" ]]; then
       echo "Error: You are not currently on a branch." >&2
       return 1
     fi
   else
-    branch_name=$(get-branch-name-from-number "$branch_name_or_number")
+    branch_name=$(get-branch-name-from-number "$branch_name_or_number") || return 1
   fi
 
   if [[ "$branch_name" == "main" ]] || [[ "$branch_name" == "master" ]]; then
@@ -176,11 +177,11 @@ gbd() (
   fi
 
   if [[ "$branch_name_or_number" == "current" ]]; then
-    gswm
+    gswm || return 1
   fi
 
   local current_branch_name
-  current_branch_name=$(git branch --show-current)
+  current_branch_name=$(git branch --show-current) || return 1
   if [[ "$branch_name" == "$current_branch_name" ]]; then
     echo "Error: You are deleting branch \"$branch_name\", but that is the branch that you are currently on. Switch to another branch first." >&2
     return 1
@@ -188,7 +189,7 @@ gbd() (
 
   # Delete the branch locally.
   if git show-ref --verify --quiet "refs/heads/$branch_name"; then
-    git branch --delete --force "$branch_name"
+    git branch --delete --force "$branch_name" || return 1
     echo "Deleted branch \"$branch_name\" locally."
   else
     echo "Warning: Branch \"$branch_name\" does not exist locally."
@@ -197,7 +198,7 @@ gbd() (
   # Delete the branch remotely.
   if [[ "$only_local" == "false" ]]; then
     if [[ -n "$(git ls-remote --heads origin "$branch_name")" ]]; then
-      git push origin ":$branch_name"
+      git push origin ":$branch_name" || return 1
       echo "Deleted branch \"$branch_name\" remotely."
     else
       echo "Warning: Branch \"$branch_name\" does not exist on remote origin."
@@ -1136,7 +1137,7 @@ gprf() (
   case "$#" in
     0)
       assert-in-git-repository
-      details=$(get-git-remote-details) || return 1
+      details=$(get-git-remote-details)
       read -r _host _organization _project repository <<< "$details"
       ;;
     1)
@@ -1166,13 +1167,13 @@ gprh() (
       assert-feature-branch
 
       local details host organization project repository pull_request_id
-      details=$(get-git-remote-details) || return 1
+      details=$(get-git-remote-details)
       read -r host organization project repository <<< "$details"
       if [[ "$host" != "azure-devops" ]]; then
         echo "Error: The current repository is not hosted on Azure DevOps." >&2
         return 1
       fi
-      pull_request_id=$(get-azure-devops-active-pull-request-id-for-current-branch) || return 1
+      pull_request_id=$(get-azure-devops-active-pull-request-id-for-current-branch)
 
       local repository_url
       repository_url=$(get-azure-devops-repository-url "$host" "$organization" "$project" "$repository")
