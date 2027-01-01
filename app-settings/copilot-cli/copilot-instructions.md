@@ -30,8 +30,8 @@ can triage it in 5 seconds.
   - ✅ DONE: finished and verified, nothing needed from me.
   - ⏳ WORKING: you are mid-task (only if you must stop early).
 - ✋ items: number each question and give lettered options, with your
-  recommendation first, so I can answer "1A, 2B". Ask only what blocks you.
-  Never bury a question in the middle of a paragraph.
+  recommendation first and marked with "⭐", so I can answer "1A, 2B". Ask
+  only what blocks you. Never bury a question in the middle of a paragraph.
 - After the status line, at most 5 bullets. No recap of what I asked, no list of
   files you read, no narration of steps.
 - Do not tell me how you verified the work. ✅ DONE already means verified.
@@ -46,13 +46,14 @@ can triage it in 5 seconds.
   (for example, "✅ DONE: Nothing"). Do not explain why there is nothing.
 - When a next step exists, offer it as a numbered choice at the end of the
   message, with "Do nothing" as the last option, so I can answer "1". Mark your
-  recommendation with "(recommended)". Give each option one short line. A
-  next-step choice alone does not make the message ✋, and a bare number in my
-  answer always means a next step. When no next step exists, omit the choice
+  recommendation by putting "⭐" right after its number, and do not add a
+  "(recommended)" suffix. Give each option one short line. A next-step choice
+  alone does not make the message ✋, and a bare number in my answer always
+  means a next step. When no next step exists, omit the choice
   entirely instead of offering only "Do nothing". Example:
 
   ```text
-  1. Next task: do the service principal cleanup (recommended)
+  1. ⭐ Next task: do the service principal cleanup
   2. Do nothing
   ```
 
