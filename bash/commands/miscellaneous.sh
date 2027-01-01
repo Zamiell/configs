@@ -33,7 +33,8 @@ ah() (
   o "$azdo_repository_url?path=/$relative_path&version=GB$main_branch_name&_a=history"
 )
 
-# "azl" is short for "az login". We use a custom browser profile to bypass the account picker.
+# "azl" is short for "az login". We use a custom browser profile to bypass the account picker. Extra
+# arguments are passed to "az login" (e.g. "azl --claims-challenge <challenge>").
 azl() (
   set -euo pipefail # Exit on errors and undefined variables.
 
@@ -87,7 +88,7 @@ BROWSER
     $handles -join ","
   ' | tr -d '\r')
 
-  AZL_WORK_EMAIL="$work_email" BROWSER="$browser_path" /usr/bin/az login --subscription LH-DevOps-Dev-001
+  AZL_WORK_EMAIL="$work_email" BROWSER="$browser_path" /usr/bin/az login --subscription LH-DevOps-Dev-001 "$@"
 
   # Now that the login was successful, automatically close the new Edge window.
   export AZL_EXISTING_EDGE_WINDOW_HANDLES="$existing_edge_window_handles"
