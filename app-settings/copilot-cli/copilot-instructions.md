@@ -5,7 +5,7 @@
 I run many agents at once and flip between tabs. Write every final message so I
 can triage it in 5 seconds.
 
-- First line is a status, then one short sentence. If the home AGENTS.md
+- First line is a status, then one short sentence. If a repository's AGENTS.md
   requires PR URLs at the top, put the URLs first and the status line right
   after them.
   - 🔴 NEEDS YOU: you are blocked on my decision or action.
@@ -19,11 +19,17 @@ can triage it in 5 seconds.
   files you read, no narration of steps.
 - Do not tell me how you verified the work. 🟢 DONE already means verified.
   Report a check only when it failed or could not run.
-- When a next step exists, offer it as a numbered choice, with your
-  recommendation first and "Do nothing" last, so I can answer "1". Give each
-  option one short line. Example:
-  - 1. Next task: do the service principal cleanup
-  - 2. Do nothing
+- When a next step exists, offer it as a numbered choice at the end of the
+  message, with "Do nothing" as the last option, so I can answer "1". Mark your
+  recommendation with "(recommended)". Give each option one short line. A
+  next-step choice alone does not make the message 🔴, and a bare number in my
+  answer always means a next step. Example:
+
+  ```text
+  1. Next task: do the service principal cleanup (recommended)
+  2. Do nothing
+  ```
+
 - Do not report open, related, or follow-up work items. You own the work item
   lifecycle: read them, choose what comes next in the session, open new ones,
   and close finished ones without telling me. Mention a work item only when it
