@@ -128,6 +128,28 @@ else
   echo "Successfully updated: $TIMING_SCRIPT_PATH_DST"
 fi
 
+ENTRA_LOGIN_HOOK_PATH_SRC="$DIR/hooks/entra-login.json"
+ENTRA_LOGIN_HOOK_PATH_DST="$HOME/.copilot/hooks/entra-login.json"
+
+if [[ -f "$ENTRA_LOGIN_HOOK_PATH_DST" ]] && cmp --silent "$ENTRA_LOGIN_HOOK_PATH_SRC" "$ENTRA_LOGIN_HOOK_PATH_DST"; then
+  echo-already-up-to-date "$ENTRA_LOGIN_HOOK_PATH_DST"
+else
+  show-diff "$ENTRA_LOGIN_HOOK_PATH_SRC" "$ENTRA_LOGIN_HOOK_PATH_DST"
+  cp "$ENTRA_LOGIN_HOOK_PATH_SRC" "$ENTRA_LOGIN_HOOK_PATH_DST"
+  echo "Successfully updated: $ENTRA_LOGIN_HOOK_PATH_DST"
+fi
+
+ENTRA_LOGIN_SCRIPT_PATH_SRC="$DIR/hooks/entra-login.sh"
+ENTRA_LOGIN_SCRIPT_PATH_DST="$HOME/.copilot/hooks/entra-login.sh"
+
+if [[ -x "$ENTRA_LOGIN_SCRIPT_PATH_DST" ]] && cmp --silent "$ENTRA_LOGIN_SCRIPT_PATH_SRC" "$ENTRA_LOGIN_SCRIPT_PATH_DST"; then
+  echo-already-up-to-date "$ENTRA_LOGIN_SCRIPT_PATH_DST"
+else
+  show-diff "$ENTRA_LOGIN_SCRIPT_PATH_SRC" "$ENTRA_LOGIN_SCRIPT_PATH_DST"
+  install --mode=755 "$ENTRA_LOGIN_SCRIPT_PATH_SRC" "$ENTRA_LOGIN_SCRIPT_PATH_DST"
+  echo "Successfully updated: $ENTRA_LOGIN_SCRIPT_PATH_DST"
+fi
+
 # Fourth, handle the skills. Copy every file so that helper scripts are included, and keep the file
 # modes so that they stay executable.
 while IFS= read -r -d '' SKILL_FILE_PATH_SRC; do

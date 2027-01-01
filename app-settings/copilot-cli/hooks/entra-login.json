@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "~/.copilot/hooks/entra-login.sh",
+        "matcher": "bash|powershell"
+      }
+    ]
+  }
+}
