@@ -11,22 +11,25 @@ else
   RUN=false
 fi
 
-if [[ $# -ne 3 ]]; then
-  echo "Usage: $0 <child session UUID> <parent session ID> <brief path>" >&2
+if [[ $# -ne 4 ]]; then
+  echo "Usage: $0 <child session UUID> <short-kebab-name> <parent session ID> <brief path>" >&2
   exit 1
 fi
 
 CHILD_SESSION_ID="$1"
-PARENT_SESSION_ID="$2"
-BRIEF_PATH="$3"
-# Windows Terminal treats a semicolon as a command separator.
-TITLE=$(sed -n '1s/^# Split: //p' "$BRIEF_PATH" | tr ';' ',')
-if [[ -z "$TITLE" ]]; then
-  echo "The first line of the brief must be \"# Split: <title>\": $BRIEF_PATH" >&2
+NAME="$2"
+PARENT_SESSION_ID="$3"
+BRIEF_PATH="$4"
+TASK=$(awk '/^## /{found = ($0 == "## Your only job"); next} found' "$BRIEF_PATH" | sed '/./,$!d')
+if [[ -z "$TASK" ]]; then
+  echo "The brief has no \"## Your only job\" section: $BRIEF_PATH" >&2
   exit 1
 fi
-NAME="split: $TITLE"
-PROMPT="Task: $TITLE. You are split from session $PARENT_SESSION_ID. Read $BRIEF_PATH. The \"Your only job\" section is your entire task."
+PROMPT="You are split from session $PARENT_SESSION_ID. Your entire task:
+
+$TASK
+
+The full brief is at $BRIEF_PATH. Read it before you start."
 
 if [[ "$RUN" == "true" ]]; then
   # On a relaunch, the session already has the original prompt, so only ask it to continue.
