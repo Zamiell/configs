@@ -1,0 +1,41 @@
+# These are the Cinnamon settings that differ from the defaults. To find the key for a setting, run
+# "dconf watch /" and then change the setting in the GUI.
+
+[org/cinnamon]
+alttab-switcher-delay=0
+alttab-switcher-style='icons'
+desktop-effects-workspace=false
+startup-animation=false
+
+[org/cinnamon/desktop/background]
+picture-options='none'
+primary-color='#202020'
+
+[org/cinnamon/desktop/interface]
+clock-show-date=false
+clock-show-seconds=false
+cursor-theme='PRA-DMZ'
+enable-animations=false
+
+[org/cinnamon/desktop/keybindings/wm]
+maximize=['<Super>Up']
+minimize=['<Super>Down']
+push-tile-down=@as []
+push-tile-up=@as []
+
+[org/cinnamon/desktop/peripherals/mouse]
+speed=0.4
+
+[org/cinnamon/desktop/peripherals/touchpad]
+click-method='fingers'
+
+# Do not lock the screen when idle.
+[org/cinnamon/desktop/session]
+idle-delay=uint32 0
+
+[org/nemo/desktop]
+background-fade=false
+
+[org/nemo/preferences]
+default-folder-viewer='list-view'
+show-hidden-files=true
