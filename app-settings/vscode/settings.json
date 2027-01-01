@@ -18,6 +18,9 @@
   // Prevent the annoying security popup when opening new repositories.
   "security.workspace.trust.untrustedFiles": "open",
 
+  // Allow opening WSL files from Windows without a security prompt.
+  "security.allowedUNCHosts": ["wsl.localhost"],
+
   // By default, the window title will be the name of the current file instead of the workspace.
   "window.title": "${rootName}",
 
