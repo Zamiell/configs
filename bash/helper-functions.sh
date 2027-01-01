@@ -201,6 +201,7 @@ get-age-identity-path() (
     local tmp_file
     tmp_file=$(mktemp)
     trap 'rm -f "$tmp_file"' EXIT
+    echo "Hint: The next passphrase prompt is for the age key (not a Windows password)." >&2
     age --decrypt --output "$tmp_file" "$secrets_path/key.txt.age" || exit 1
     mv "$tmp_file" "$identity_path" || exit 1
   fi
