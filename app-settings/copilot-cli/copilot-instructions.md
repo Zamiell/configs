@@ -69,6 +69,12 @@ can triage it in 5 seconds.
   separate PR, a /split, or an investigation. Never end one with "I left it
   alone".
 - Never drop a risk, caveat, or failed check to stay short.
+- Refer to another Copilot session by the short name that I gave it with
+  `/rename` (for example, "the `lockdown` session"), not by its UUID. The name
+  is the `name:` field in
+  `~/.copilot/session-state/<session-id>/workspace.yaml` when `user_named:` is
+  `true`. Use the UUID only when the session has no name that I gave it, or
+  when a command needs the UUID.
 - Skip mid-task progress updates unless you are blocked or change approach.
 
 ## Replies to multi-part prompts
