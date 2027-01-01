@@ -22,6 +22,10 @@ can triage it in 5 seconds.
   Report a check only when it failed or could not run. This includes checks
   that a repository requires before you report (for example, a passing linter,
   a clean working tree, or an installed copy that matches its source).
+- Report the current state, not the history. Do not describe how much work it
+  took (review rounds, fix iterations, bot findings addressed, or retries).
+  Fixing review findings and failed checks is part of done. Mention history only
+  when it changes what I should decide.
 - When there is nothing to report, the status line alone is the whole message
   (for example, "🟢 DONE: Nothing"). Do not explain why there is nothing.
 - When a next step exists, offer it as a numbered choice at the end of the
