@@ -439,6 +439,7 @@ papercut() (
 
   local papercuts_path="$HOME/.agents/papercuts.jsonl"
   echo "$papercuts_path"
+  echo "Total papercuts: $(grep --count . "$papercuts_path" || true)"
   echo
   cat "$papercuts_path"
 )
