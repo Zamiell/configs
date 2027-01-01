@@ -14,6 +14,10 @@ fi
 DIR=$(dirname -- "$(readlink --canonicalize -- "${BASH_SOURCE[0]}")")
 POWERSHELL_PATH="/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
 
+# Concurrent sign-ins (e.g. from several coding agents) would close each other's Edge windows.
+exec {LOCK_FD}> "${XDG_RUNTIME_DIR:-/tmp}/with-entra-login-window.lock"
+flock "$LOCK_FD"
+
 # shellcheck disable=SC2016
 EXISTING_EDGE_WINDOW_HANDLES=$("$POWERSHELL_PATH" -NoProfile -NonInteractive -Command '
   $handles = Get-Process -Name msedge -ErrorAction SilentlyContinue |
@@ -23,7 +27,8 @@ EXISTING_EDGE_WINDOW_HANDLES=$("$POWERSHELL_PATH" -NoProfile -NonInteractive -Co
 ' | tr -d '\r')
 
 export ENTRA_LOGIN_HINT
-BROWSER="$DIR/entra-login-browser" "$@"
+# Close the lock for the command, since the browser that it launches can outlive this script.
+BROWSER="$DIR/entra-login-browser" "$@" {LOCK_FD}>&-
 
 export EXISTING_EDGE_WINDOW_HANDLES
 export WSLENV="EXISTING_EDGE_WINDOW_HANDLES${WSLENV:+:$WSLENV}"
