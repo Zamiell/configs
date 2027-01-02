@@ -11,7 +11,7 @@ SETTINGS_PATH_DST="/mnt/c/Users/$USER/AppData/Local/Packages/Microsoft.WindowsTe
 
 if [[ -f "$SETTINGS_PATH_DST" ]] && cmp --silent "$SETTINGS_PATH_SRC" "$SETTINGS_PATH_DST"; then
   echo "The \"$SETTINGS_PATH_DST\" file is already up to date."
-  exit
+  exit 0
 fi
 
 if [[ -f "$SETTINGS_PATH_DST" ]]; then

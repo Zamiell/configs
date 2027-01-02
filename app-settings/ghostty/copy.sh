@@ -11,7 +11,7 @@ CONFIG_PATH_DST="$HOME/Library/Application Support/com.mitchellh.ghostty/config.
 
 if [[ -f "$CONFIG_PATH_DST" ]] && cmp --silent "$CONFIG_PATH_SRC" "$CONFIG_PATH_DST"; then
   echo "The \"$CONFIG_PATH_DST\" file is already up to date."
-  exit
+  exit 0
 fi
 
 if [[ -f "$CONFIG_PATH_DST" ]]; then
