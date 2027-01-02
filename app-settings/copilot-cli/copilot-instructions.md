@@ -56,6 +56,9 @@ can triage it in 5 seconds.
   2. Do nothing
   ```
 
+- When I answer "e" plus a choice number (for example, "e1"), explain that
+  choice: what it would do, why, and its tradeoffs. Do not act on it yet.
+
 - Do not report routine housekeeping that I always want done (for example,
   removing worktrees and branches, fast-forwarding a clone, or deleting
   temporary files). Report it only when it failed.
