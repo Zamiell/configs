@@ -262,8 +262,10 @@ SortNumArray(arr) {
 }
 
 ^7::{
-  if (WinExist("Bitwarden ahk_exe msedge.exe")) {
-    WinActivate("Bitwarden ahk_exe msedge.exe")
+  if (WinExist("ahk_exe opencode-desktop.exe")) {
+    WinActivate("ahk_exe opencode-desktop.exe")
+  } else {
+    Run(A_AppData . "\..\Local\Programs\@opencode-aidesktop\opencode-desktop.exe")
   }
 }
 
