@@ -9,6 +9,14 @@ set -euo pipefail # Exit on errors and undefined variables.
 # https://stackoverflow.com/questions/59895/getting-the-source-directory-of-a-bash-script-from-within
 DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
 
+QUIET=false
+for arg in "$@"; do
+  if [[ "$arg" == "--quiet" ]]; then
+    QUIET=true
+    break
+  fi
+done
+
 case "$(uname -s)" in
   MINGW* | MSYS* | CYGWIN*)
     STARTUP_FILE_PATH="$HOME/.bash_profile"
@@ -22,7 +30,9 @@ case "$(uname -s)" in
 esac
 
 if [[ -f "$STARTUP_FILE_PATH" ]] && grep --quiet "Load the commands from the \"configs\"" "$STARTUP_FILE_PATH"; then
-  echo "The Bash configs are already loaded from: $STARTUP_FILE_PATH"
+  if [[ $QUIET == "false" ]]; then
+    echo "The Bash configs are already loaded from: $STARTUP_FILE_PATH"
+  fi
   exit 0
 fi
 
