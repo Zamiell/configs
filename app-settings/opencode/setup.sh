@@ -25,15 +25,48 @@ for key_path in "${KEY_PATHS[@]}"; do
   fi
 done
 
+get_key_mode() {
+  local key_path="$1"
+
+  if [[ $key_path == *.pub ]]; then
+    echo "644"
+  else
+    echo "600"
+  fi
+}
+
+EXPECTED_STATE=""
+for key_path in "${KEY_PATHS[@]}"; do
+  checksum=$(sha256sum "$SSH_DIRECTORY_PATH/$key_path" | cut --delimiter=" " --fields=1)
+  EXPECTED_STATE+="$(get_key_mode "$key_path") $checksum $key_path"$'\n'
+done
+
+# shellcheck disable=SC2016
+STATE_SCRIPT='
+for key_path in "$@"; do
+  dst="$HOME/.ssh/$key_path"
+  if [[ -f $dst ]]; then
+    echo "$(stat --format="%a" "$dst") $(sha256sum "$dst" | cut --delimiter=" " --fields=1) $key_path"
+  else
+    echo "missing $key_path"
+  fi
+done
+'
+
+ACTUAL_STATE=$(coder ssh "$WORKSPACE" -- bash -c "$(printf "%q" "$STATE_SCRIPT")" _ "${KEY_PATHS[@]}")
+
+if [[ "$ACTUAL_STATE"$'\n' == "$EXPECTED_STATE" ]]; then
+  exit 0
+fi
+
 # The archive goes over stdin so that the private keys never appear in a command line.
 # shellcheck disable=SC2016
-REMOTE_SCRIPT='
+INSTALL_SCRIPT='
 set -euo pipefail
 TEMP_DIRECTORY_PATH=$(mktemp --directory)
 trap "rm -rf \"$TEMP_DIRECTORY_PATH\"" EXIT
 tar --extract --directory="$TEMP_DIRECTORY_PATH"
-mkdir -p "$HOME/.ssh/work"
-chmod 700 "$HOME/.ssh" "$HOME/.ssh/work"
+install --directory --mode=700 "$HOME/.ssh" "$HOME/.ssh/work"
 for key_path in $(cd "$TEMP_DIRECTORY_PATH" && find . -type f -printf "%P\n"); do
   src="$TEMP_DIRECTORY_PATH/$key_path"
   dst="$HOME/.ssh/$key_path"
@@ -43,12 +76,10 @@ for key_path in $(cd "$TEMP_DIRECTORY_PATH" && find . -type f -printf "%P\n"); d
   fi
   if [[ ! -f $dst ]] || [[ $(stat --format="%a" "$dst") != "$mode" ]] || ! cmp --silent "$src" "$dst"; then
     install --mode="$mode" "$src" "$dst"
-    echo "Successfully updated: $dst"
+    echo "Successfully updated ($WORKSPACE): $dst"
   fi
 done
 '
 
 tar --create --directory="$SSH_DIRECTORY_PATH" "${KEY_PATHS[@]}" \
-  | coder ssh "$WORKSPACE" -- bash -c "$(printf "%q" "$REMOTE_SCRIPT")"
-
-echo "Successfully copied the SSH keys to the \"$WORKSPACE\" workspace."
+  | coder ssh "$WORKSPACE" -- env WORKSPACE="$WORKSPACE" bash -c "$(printf "%q" "$INSTALL_SCRIPT")"
