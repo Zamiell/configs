@@ -1,4 +1,4 @@
 {
-  "tab.prev": "ctrl+shift+tab, mod+alt+left, ctrl+pageup",
-  "tab.next": "ctrl+tab, mod+alt+right, ctrl+pagedown"
+  "tab.prev": "ctrl+shift+tab, ctrl+pageup",
+  "tab.next": "ctrl+tab, ctrl+pagedown"
 }
