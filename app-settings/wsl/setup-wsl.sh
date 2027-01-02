@@ -744,8 +744,8 @@ if [[ ! -d "$REPOSITORIES_DIR/configs" ]]; then
     git clone https://github.com/Zamiell/configs.git
   fi
   (cd "$REPOSITORIES_DIR/configs" && "$HOME/.bun/bin/bun" ci)
-elif ! git -C "$REPOSITORIES_DIR/configs" pull --ff-only --quiet; then
-  echo "Warning: Failed to update the \"configs\" repository. Continuing with the local copy." >&2
+else
+  git -C "$REPOSITORIES_DIR/configs" pull --ff-only --quiet
 fi
 # shellcheck disable=SC2310
 if is-james; then
