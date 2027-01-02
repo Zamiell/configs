@@ -26,6 +26,8 @@ akspim() (
   local deactivate="false"
   local readiness_interval_seconds=5
   local token_refresh_interval_seconds=60
+  local readiness_timeout_seconds=300
+  local probe_timeout_seconds=60
 
   local dev_subscription="LH-DevOps-Dev-001"
   local dev_resource_group="rg-aks-eus-dev"
@@ -202,6 +204,7 @@ EOF
     akspim-resolve-environment "$env_name"
 
     local elapsed=0
+    local deadline=$((SECONDS + readiness_timeout_seconds))
     local probe_kubeconfig
     probe_kubeconfig=$(mktemp)
     trap 'rm -f "$probe_kubeconfig"' RETURN
@@ -213,7 +216,7 @@ EOF
         akspim-clear-cached-management-tokens
       fi
 
-      if az aks get-credentials \
+      if timeout "$probe_timeout_seconds" az aks get-credentials \
         --subscription "$env_subscription" \
         --resource-group "$env_resource_group" \
         --name "$env_cluster_name" \
@@ -222,6 +225,11 @@ EOF
         rm -f "$probe_kubeconfig"
         akspim-success "AKS credential retrieval is effective for $env_name after ${elapsed}s"
         return 0
+      fi
+
+      if ((SECONDS >= deadline)); then
+        akspim-error "AKS credential retrieval is still not effective for $env_name after ${readiness_timeout_seconds}s. Check the PIM activation for $env_cluster_name."
+        return 1
       fi
 
       akspim-info "Not effective yet for $env_name (${elapsed}s elapsed). This can take around 120 seconds. Retrying in: ${readiness_interval_seconds}s"
