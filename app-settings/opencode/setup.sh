@@ -4,7 +4,16 @@
 
 set -euo pipefail # Exit on errors and undefined variables.
 
-WORKSPACE="${1:-opencode}"
+WORKSPACE="opencode"
+QUIET=false
+for arg in "$@"; do
+  if [[ "$arg" == "--quiet" ]]; then
+    QUIET=true
+  else
+    WORKSPACE="$arg"
+  fi
+done
+
 SSH_DIRECTORY_PATH="$HOME/.ssh"
 KEY_PATHS=(
   "id_ed25519"
@@ -56,6 +65,9 @@ done
 ACTUAL_STATE=$(coder ssh "$WORKSPACE" -- bash -c "$(printf "%q" "$STATE_SCRIPT")" _ "${KEY_PATHS[@]}")
 
 if [[ "$ACTUAL_STATE"$'\n' == "$EXPECTED_STATE" ]]; then
+  if [[ $QUIET == "false" ]]; then
+    echo "The SSH keys in the \"$WORKSPACE\" workspace are already up to date."
+  fi
   exit 0
 fi
 
