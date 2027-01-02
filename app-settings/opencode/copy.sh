@@ -14,10 +14,11 @@ for arg in "$@"; do
   fi
 done
 
-# The OpenCode desktop app on Windows keeps its settings in a SQLite database instead of a file.
-# Keybinds from Settings > Shortcuts live in the "keybinds" object of the "settings.v3" row. Each
-# one replaces the default keybind of that command, so the source file repeats the defaults.
-KEYBINDS_PATH_SRC="$DIR/keybinds.json"
+# The OpenCode desktop app on Windows keeps its settings in a SQLite database instead of a file, as
+# the JSON value of the "settings.v3" row. The source file is merged into that value, key by key.
+# Each keybind replaces the default keybind of that command, so the source file repeats the
+# defaults. "navigation.mode" is "sessions" for vertical tabs and "tabs" for horizontal tabs.
+SETTINGS_PATH_SRC="$DIR/settings.json"
 DATABASE_PATH="/mnt/c/Users/$USER/AppData/Roaming/rune-opencode.stable/opencode.sqlite"
 
 if [[ ! -f "$DATABASE_PATH" ]]; then
@@ -32,7 +33,7 @@ if tasklist.exe /FI "IMAGENAME eq opencode-desktop.exe" /NH | grep --quiet --ign
   exit 1
 fi
 
-KEYBINDS_PATH_SRC="$KEYBINDS_PATH_SRC" DATABASE_PATH="$DATABASE_PATH" QUIET="$QUIET" python3 - << 'EOF'
+SETTINGS_PATH_SRC="$SETTINGS_PATH_SRC" DATABASE_PATH="$DATABASE_PATH" QUIET="$QUIET" python3 - << 'EOF'
 import difflib
 import json
 import os
@@ -40,12 +41,22 @@ import sqlite3
 import sys
 import time
 
-keybinds_path_src = os.environ["KEYBINDS_PATH_SRC"]
+settings_path_src = os.environ["SETTINGS_PATH_SRC"]
 database_path = os.environ["DATABASE_PATH"]
 quiet = os.environ["QUIET"] == "true"
 
-with open(keybinds_path_src) as file:
-    keybinds_src = json.load(file)
+with open(settings_path_src) as file:
+    settings_src = json.load(file)
+
+
+def merge(old, src):
+    merged = dict(old)
+    for key, value in src.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = merge(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
 
 connection = sqlite3.connect(database_path)
 with connection:
@@ -55,26 +66,24 @@ with connection:
     if row is None:
         sys.exit(f'Error: The "settings.v3" row does not exist in "{database_path}". Launch the OpenCode desktop app once to create it.')
 
-    settings = json.loads(row[0])
-    keybinds_old = settings.get("keybinds", {})
-    keybinds_new = {**keybinds_old, **keybinds_src}
+    settings_old = json.loads(row[0])
+    settings_new = merge(settings_old, settings_src)
 
-    if keybinds_new == keybinds_old:
+    if settings_new == settings_old:
         if not quiet:
-            print(f'The OpenCode keybinds in "{database_path}" are already up to date.')
+            print(f'The OpenCode settings in "{database_path}" are already up to date.')
         sys.exit()
 
     diff = difflib.unified_diff(
-        json.dumps(keybinds_old, indent=2, sort_keys=True).splitlines(),
-        json.dumps(keybinds_new, indent=2, sort_keys=True).splitlines(),
+        json.dumps(settings_old, indent=2, sort_keys=True).splitlines(),
+        json.dumps(settings_new, indent=2, sort_keys=True).splitlines(),
         lineterm="",
     )
     print("\n".join(diff))
 
-    settings["keybinds"] = keybinds_new
     connection.execute(
         "UPDATE state SET value = ?, updated_at = ? WHERE name = 'opencode.global.dat' AND key = 'settings.v3'",
-        (json.dumps(settings, separators=(",", ":")), int(time.time() * 1000)),
+        (json.dumps(settings_new, separators=(",", ":")), int(time.time() * 1000)),
     )
 
     # The app paints its first frame from a cached copy of the settings. It trusts that cache only
@@ -85,5 +94,5 @@ with connection:
     connection.execute(f"PRAGMA application_id = {next_application_id}")
 connection.close()
 
-print(f'Successfully updated the OpenCode keybinds in "{database_path}".')
+print(f'Successfully updated the OpenCode settings in "{database_path}".')
 EOF
