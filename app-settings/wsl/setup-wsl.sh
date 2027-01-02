@@ -30,7 +30,7 @@ fi
 
 if [[ ! -s "/etc/os-release" ]]; then
   echo "Error: This script is intended to be run inside Ubuntu WSL (Windows Subsystem for Linux)." >&2
-  exit
+  exit 1
 fi
 
 # shellcheck source=/dev/null
@@ -38,7 +38,7 @@ source /etc/os-release
 
 if [[ "${ID:-}" != "ubuntu" ]]; then
   echo "Error: This script is intended to be run inside Ubuntu WSL (Windows Subsystem for Linux)." >&2
-  exit
+  exit 1
 fi
 
 # region: Subroutines
