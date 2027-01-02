@@ -250,28 +250,16 @@ EOF
     done
   }
 
-  akspim-submit-activation-request() {
-    if [[ -z "${1:-}" ]]; then
-      akspim-error "The environment is required."
-      return 1
-    fi
+  # Sets "scope", "principal_id", "role_definition_id", and "linked_schedule_id", which the caller must declare as locals.
+  akspim-load-eligibility() {
     local env_name="$1"
-
-    local scope
-    local principal_id
+    local request_kind="$2"
     local eligibility_json
-    local role_definition_id
-    local linked_schedule_id
-    local request_id
-    local start_time
-    local activation_response
-    local activation_status
-    local activation_exit_code=0
 
     # shellcheck disable=SC2310
     akspim-resolve-environment "$env_name" || return 1
 
-    akspim-info "Submitting activation for $env_name..."
+    akspim-info "Submitting $request_kind for $env_name..."
     akspim-info "Subscription: $env_subscription, Cluster: $env_cluster_name"
 
     # shellcheck disable=SC2310
@@ -295,21 +283,55 @@ EOF
       akspim-error "No eligible $role_name assignment found for $env_name"
       return 1
     fi
+  }
+
+  # Prints the response, which is JSON on success and error text otherwise.
+  akspim-put-schedule-request() {
+    local request_kind="$1"
+    local body="$2"
+    local request_id
+    local response
+    local exit_code=0
 
     # shellcheck disable=SC2310
     request_id=$(akspim-generate-guid) || return 1
+
+    # shellcheck disable=SC2310
+    response=$(akspim-az "submit the PIM $request_kind request" rest \
+      --method put \
+      --url "https://management.azure.com${scope}/providers/Microsoft.Authorization/roleAssignmentScheduleRequests/${request_id}?api-version=2020-10-01" \
+      --body "$body" 2>&1) || exit_code=$?
+
+    if ((exit_code == 124)); then
+      echo "$response" >&2
+      return 1
+    fi
+
+    echo "$response"
+  }
+
+  akspim-submit-activation-request() {
+    if [[ -z "${1:-}" ]]; then
+      akspim-error "The environment is required."
+      return 1
+    fi
+    local env_name="$1"
+
+    local scope
+    local principal_id
+    local role_definition_id
+    local linked_schedule_id
+    local start_time
+    local activation_response
+    local activation_status
+
+    # shellcheck disable=SC2310
+    akspim-load-eligibility "$env_name" activation || return 1
+
     start_time=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
     # shellcheck disable=SC2310
-    activation_response=$(akspim-az "submit the PIM activation request" rest \
-      --method put \
-      --url "https://management.azure.com${scope}/providers/Microsoft.Authorization/roleAssignmentScheduleRequests/${request_id}?api-version=2020-10-01" \
-      --body "{\"properties\":{\"principalId\":\"${principal_id}\",\"roleDefinitionId\":\"${role_definition_id}\",\"requestType\":\"SelfActivate\",\"linkedRoleEligibilityScheduleId\":\"${linked_schedule_id}\",\"justification\":\"${justification}\",\"scheduleInfo\":{\"startDateTime\":\"${start_time}\",\"expiration\":{\"type\":\"AfterDuration\",\"duration\":\"${duration}\"}}}}" 2>&1) || activation_exit_code=$?
-
-    if ((activation_exit_code == 124)); then
-      echo "$activation_response" >&2
-      return 1
-    fi
+    activation_response=$(akspim-put-schedule-request activation "{\"properties\":{\"principalId\":\"${principal_id}\",\"roleDefinitionId\":\"${role_definition_id}\",\"requestType\":\"SelfActivate\",\"linkedRoleEligibilityScheduleId\":\"${linked_schedule_id}\",\"justification\":\"${justification}\",\"scheduleInfo\":{\"startDateTime\":\"${start_time}\",\"expiration\":{\"type\":\"AfterDuration\",\"duration\":\"${duration}\"}}}}") || return 1
 
     if grep --quiet "RoleAssignmentExists" <<< "$activation_response"; then
       akspim-success "Role already active for $env_name (skipping activation)"
@@ -334,55 +356,16 @@ EOF
 
     local scope
     local principal_id
-    local eligibility_json
     local role_definition_id
     local linked_schedule_id
-    local request_id
     local deactivation_response
     local deactivation_status
-    local deactivation_exit_code=0
 
     # shellcheck disable=SC2310
-    akspim-resolve-environment "$env_name" || return 1
-
-    akspim-info "Submitting deactivation for $env_name..."
-    akspim-info "Subscription: $env_subscription, Cluster: $env_cluster_name"
+    akspim-load-eligibility "$env_name" deactivation || return 1
 
     # shellcheck disable=SC2310
-    akspim-az "set the subscription" account set --subscription "$env_subscription" > /dev/null || return 1
-
-    # The Windows "az.exe" emits CRLF when invoked from WSL, which corrupts URLs built from these values.
-    # shellcheck disable=SC2310
-    scope=$(akspim-az "read the AKS cluster" aks show --resource-group "$env_resource_group" --name "$env_cluster_name" --query id --output tsv | tr -d '\r') || return 1
-    # shellcheck disable=SC2310
-    principal_id=$(akspim-az "read the signed-in user" ad signed-in-user show --query id --output tsv | tr -d '\r') || return 1
-
-    # shellcheck disable=SC2310
-    eligibility_json=$(akspim-az "read the PIM eligibility" rest \
-      --method get \
-      --url "https://management.azure.com${scope}/providers/Microsoft.Authorization/roleEligibilityScheduleInstances?api-version=2020-10-01&%24filter=asTarget()") || return 1
-
-    role_definition_id=$(echo "$eligibility_json" | jq -r --arg role_name "$role_name" '.value[] | select(.properties.expandedProperties.roleDefinition.displayName == $role_name) | .properties.roleDefinitionId' | head -n 1)
-    linked_schedule_id=$(echo "$eligibility_json" | jq -r --arg role_name "$role_name" '.value[] | select(.properties.expandedProperties.roleDefinition.displayName == $role_name) | .properties.roleEligibilityScheduleId' | head -n 1)
-
-    if [[ -z "$role_definition_id" || "$role_definition_id" == "null" || -z "$linked_schedule_id" || "$linked_schedule_id" == "null" ]]; then
-      akspim-error "No eligible $role_name assignment found for $env_name"
-      return 1
-    fi
-
-    # shellcheck disable=SC2310
-    request_id=$(akspim-generate-guid) || return 1
-
-    # shellcheck disable=SC2310
-    deactivation_response=$(akspim-az "submit the PIM deactivation request" rest \
-      --method put \
-      --url "https://management.azure.com${scope}/providers/Microsoft.Authorization/roleAssignmentScheduleRequests/${request_id}?api-version=2020-10-01" \
-      --body "{\"properties\":{\"principalId\":\"${principal_id}\",\"roleDefinitionId\":\"${role_definition_id}\",\"requestType\":\"SelfDeactivate\",\"linkedRoleEligibilityScheduleId\":\"${linked_schedule_id}\"}}" 2>&1) || deactivation_exit_code=$?
-
-    if ((deactivation_exit_code == 124)); then
-      echo "$deactivation_response" >&2
-      return 1
-    fi
+    deactivation_response=$(akspim-put-schedule-request deactivation "{\"properties\":{\"principalId\":\"${principal_id}\",\"roleDefinitionId\":\"${role_definition_id}\",\"requestType\":\"SelfDeactivate\",\"linkedRoleEligibilityScheduleId\":\"${linked_schedule_id}\"}}") || return 1
 
     if grep -qi "RoleAssignmentDoesNotExist\\|is not active\\|no active assignment" <<< "$deactivation_response"; then
       akspim-warning "Role is not active for $env_name (nothing to deactivate)"
