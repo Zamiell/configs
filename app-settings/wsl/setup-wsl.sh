@@ -770,18 +770,7 @@ if is-james; then
 fi
 
 # Load the Bash configs.
-BASHRC_PATH="$HOME/.bashrc"
-if ! grep --quiet "Load the commands from the \"configs\"" "$BASHRC_PATH"; then
-  echo "Modifying: $BASHRC_PATH"
-  # shellcheck disable=SC2016
-  echo '
-# --------------------------------------------------------------------------------------------------
-
-# Load the commands from the "configs" GitHub repository: https://github.com/Zamiell/configs
-CONFIGS_REPO_PATH="$HOME/repositories/configs"
-# shellcheck source=/dev/null
-source "$CONFIGS_REPO_PATH/bash/bashrc.sh"' >> "$BASHRC_PATH"
-fi
+"$REPOSITORIES_DIR/configs/setup.sh" --quiet
 
 # Install the wslview shim. (See the comments in the "wslview" script.) Use a symlink so that changes
 # to the script take effect without running this script again.
