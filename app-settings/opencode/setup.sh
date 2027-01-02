@@ -1,6 +1,8 @@
 #!/bin/bash
 
-# Copies the SSH keys from this machine to the OpenCode Coder workspace.
+# Sets up Git over HTTPS for GitHub in the OpenCode Coder workspace. The workspace cannot use SSH,
+# because both the Coder NetworkPolicy and the Palo Alto firewall allow only HTTPS to the internet.
+# (Azure DevOps over HTTPS already works, because the Coder template installs a credential helper.)
 
 set -euo pipefail # Exit on errors and undefined variables.
 
@@ -14,84 +16,43 @@ for arg in "$@"; do
   fi
 done
 
-SSH_DIRECTORY_PATH="$HOME/.ssh"
-KEY_PATHS=(
-  "id_ed25519"
-  "id_ed25519.pub"
-  "work/id_rsa"
-  "work/id_rsa.pub"
-)
-
 if ! command -v coder > /dev/null 2>&1; then
   echo "Error: The \"coder\" command is not installed." >&2
   exit 1
 fi
 
-for key_path in "${KEY_PATHS[@]}"; do
-  if [[ ! -f "$SSH_DIRECTORY_PATH/$key_path" ]]; then
-    echo "Error: Failed to find the key: $SSH_DIRECTORY_PATH/$key_path" >&2
-    exit 1
-  fi
-done
+if [[ -z "${GITHUB_TOKEN_PERSONAL_CLASSIC:-}" ]]; then
+  echo "Error: The \"GITHUB_TOKEN_PERSONAL_CLASSIC\" environment variable is not set." >&2
+  exit 1
+fi
 
-get_key_mode() {
-  local key_path="$1"
-
-  if [[ $key_path == *.pub ]]; then
-    echo "644"
-  else
-    echo "600"
-  fi
-}
-
-EXPECTED_STATE=""
-for key_path in "${KEY_PATHS[@]}"; do
-  checksum=$(sha256sum "$SSH_DIRECTORY_PATH/$key_path" | cut --delimiter=" " --fields=1)
-  EXPECTED_STATE+="$(get_key_mode "$key_path") $checksum $key_path"$'\n'
-done
+TOKEN_CHECKSUM=$(printf "%s" "$GITHUB_TOKEN_PERSONAL_CLASSIC" | sha256sum | cut --delimiter=" " --fields=1)
 
 # shellcheck disable=SC2016
-STATE_SCRIPT='
-for key_path in "$@"; do
-  dst="$HOME/.ssh/$key_path"
-  if [[ -f $dst ]]; then
-    echo "$(stat --format="%a" "$dst") $(sha256sum "$dst" | cut --delimiter=" " --fields=1) $key_path"
-  else
-    echo "missing $key_path"
-  fi
-done
+CHECK_SCRIPT='
+token_checksum=$(gh auth token --hostname github.com 2> /dev/null | tr -d "\n" | sha256sum | cut --delimiter=" " --fields=1)
+[[ $token_checksum == "$1" ]] \
+  && git config --global --get-all "credential.https://github.com.helper" | grep --quiet "gh auth git-credential" \
+  && [[ $(git config --global --get "url.https://github.com/.insteadOf") == "git@github.com:" ]]
 '
 
-ACTUAL_STATE=$(coder ssh "$WORKSPACE" -- bash -c "$(printf "%q" "$STATE_SCRIPT")" _ "${KEY_PATHS[@]}")
-
-if [[ "$ACTUAL_STATE"$'\n' == "$EXPECTED_STATE" ]]; then
+if coder ssh "$WORKSPACE" -- bash -c "$(printf "%q" "$CHECK_SCRIPT")" _ "$TOKEN_CHECKSUM"; then
   if [[ $QUIET == "false" ]]; then
-    echo "The SSH keys in the \"$WORKSPACE\" workspace are already up to date."
+    echo "Git over HTTPS for GitHub in the \"$WORKSPACE\" workspace is already up to date."
   fi
   exit 0
 fi
 
-# The archive goes over stdin so that the private keys never appear in a command line.
+# The token goes over stdin so that it never appears in a command line.
 # shellcheck disable=SC2016
 INSTALL_SCRIPT='
 set -euo pipefail
-TEMP_DIRECTORY_PATH=$(mktemp --directory)
-trap "rm -rf \"$TEMP_DIRECTORY_PATH\"" EXIT
-tar --extract --directory="$TEMP_DIRECTORY_PATH"
-install --directory --mode=700 "$HOME/.ssh" "$HOME/.ssh/work"
-for key_path in $(cd "$TEMP_DIRECTORY_PATH" && find . -type f -printf "%P\n"); do
-  src="$TEMP_DIRECTORY_PATH/$key_path"
-  dst="$HOME/.ssh/$key_path"
-  mode=600
-  if [[ $key_path == *.pub ]]; then
-    mode=644
-  fi
-  if [[ ! -f $dst ]] || [[ $(stat --format="%a" "$dst") != "$mode" ]] || ! cmp --silent "$src" "$dst"; then
-    install --mode="$mode" "$src" "$dst"
-    echo "Successfully updated ($WORKSPACE): $dst"
-  fi
-done
+gh auth login --hostname github.com --git-protocol https --with-token
+gh auth setup-git --hostname github.com
+git config --global "url.https://github.com/.insteadOf" "git@github.com:"
 '
 
-tar --create --directory="$SSH_DIRECTORY_PATH" "${KEY_PATHS[@]}" \
-  | coder ssh "$WORKSPACE" -- env WORKSPACE="$WORKSPACE" bash -c "$(printf "%q" "$INSTALL_SCRIPT")"
+printf "%s" "$GITHUB_TOKEN_PERSONAL_CLASSIC" \
+  | coder ssh "$WORKSPACE" -- bash -c "$(printf "%q" "$INSTALL_SCRIPT")"
+
+echo "Successfully set up Git over HTTPS for GitHub in the \"$WORKSPACE\" workspace."
